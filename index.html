@@ -21,7 +21,8 @@ input[type=range]{width:100%;accent-color:var(--acc)}
 #msg{margin-top:10px;font-size:13px;color:var(--mut)}#msg.w{color:var(--warn)}
 dl{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;margin:0}dt{color:var(--mut)}dd{margin:0;text-align:right;font-variant-numeric:tabular-nums}
 table{width:100%;border-collapse:collapse;font-size:13px}td,th{padding:4px 0;border-bottom:1px solid var(--line);text-align:left;font-weight:400}th{color:var(--mut)}td:last-child,th:last-child,#bom td:nth-child(3):not([colspan]),th:nth-child(3){text-align:right;font-variant-numeric:tabular-nums}
-input.t{width:100%;box-sizing:border-box;padding:6px 8px;border:1px solid var(--line);border-radius:5px;font:inherit;background:#fff;color:var(--ink)}summary{cursor:pointer}details label{display:block;margin:8px 0 3px;font-size:13px;color:var(--mut)}
+input.t{width:100%;box-sizing:border-box;padding:6px 8px;border:1px solid var(--line);border-radius:5px;font:inherit;background:#fff;color:var(--ink)}dialog{border:1px solid var(--line);border-radius:8px;padding:18px 20px;width:min(400px,calc(100vw - 32px));box-sizing:border-box;color:var(--ink);background:var(--pan)}dialog::backdrop{background:rgba(20,28,34,.45)}dialog h3{margin:0 0 6px;font-size:17px}dialog small{display:block;margin-top:10px}dialog .btns{margin-top:14px}#qNow{margin-top:8px;font-size:13px;overflow-wrap:anywhere}#qNow button{padding:2px 8px;font-size:12.5px}
+dialog label{display:block;margin:8px 0 3px;font-size:13px;color:var(--mut)}
 .lay label{display:flex;align-items:center;gap:8px;padding:3px 0;cursor:pointer}.sw{width:14px;height:14px;border-radius:3px;flex:none}
 .btns{display:flex;flex-wrap:wrap;gap:7px}.note{font-size:12.5px;color:var(--mut);margin:14px 0 0}
 main{position:relative;min-width:0;overflow:hidden}canvas{position:absolute;inset:0;width:100%;height:100%;display:block}#ov{pointer-events:none}#gl{cursor:grab;touch-action:none}#gl:active{cursor:grabbing}
@@ -46,8 +47,8 @@ main{position:relative;min-width:0;overflow:hidden}canvas{position:absolute;inse
  <div class="f" id="fE"><label for="ext">下調整座伸出量 <b id="extV"></b></label><input id="ext" type="range" min="50" max="500" step="5" value="100"></div>
  <div id="msg" role="status"></div>
  <h2>產生結果</h2><dl id="sum"></dl>
- <h2>匯出</h2><div class="btns"><button class="pri" id="xCad">另存 CAD 圖面</button><button class="pri" id="xQty">匯出材料數量Excel表</button><button class="pri" id="xPdf">匯出材料數量表PDF</button><button id="xCsv">料表 CSV</button><button id="xPng">畫面 PNG</button></div><small class="sub" id="cadMsg" role="status">CAD 圖面含平面圖與四個剖面、標註及料號，存成 DXF，可用 AutoCAD 開啟再另存 DWG。</small><small class="sub">網頁版本：2026-12-22 15:56</small>
- <details class="f" id="qInfo"><summary>數量表表頭資料</summary><label for="qClient">客戶名稱</label><input class="t" id="qClient"><label for="qProject">工程名稱</label><input class="t" id="qProject"><label for="qSales">業務</label><input class="t" id="qSales"><label for="qAuthor">製表</label><input class="t" id="qAuthor"><small class="sub">只記在這台電腦的瀏覽器，不會上傳。</small></details>
+ <h2>匯出</h2><div class="btns"><button class="pri" id="xCad">另存 CAD 圖面</button><button class="pri" id="xQty">匯出材料數量Excel表</button><button class="pri" id="xPdf">匯出材料數量表PDF</button><button id="xPng">畫面 PNG</button></div><small class="sub" id="cadMsg" role="status">CAD 圖面含平面圖與四個剖面、標註及料號，存成 DXF，可用 AutoCAD 開啟再另存 DWG。</small><small class="sub">網頁版本：2026-12-22 16:08</small>
+ <div class="sub" id="qNow" hidden><span></span> <button type="button" id="qEdit">修改表頭資料</button></div>
  <h2>料表</h2><div class="f"><span class="lab">哲管規格</span><div class="seg"><label><input type="radio" name="pin" value="SL-36" checked><span>SL-36</span></label><label><input type="radio" name="pin" value="SL-45A"><span>SL-45A</span></label></div><small class="sub">哲管：每處主架連接處 1 只。爬梯鎖扣：每只爬梯 2 個。</small></div><table><thead><tr><th>料號</th><th>名稱</th><th>數量</th><th>總重 kg</th></tr></thead><tbody id="bom"></tbody></table>
  <div id="goneBox" hidden><h2 id="goneT"></h2><div id="gone"></div><button id="undoAll">全部復原</button></div>
  <h2>顯示構件</h2><div class="lay" id="lay"></div>
@@ -56,6 +57,10 @@ main{position:relative;min-width:0;overflow:hidden}canvas{position:absolute;inse
 <section id="pLib" hidden><div class="f"><span class="lab">選擇構件</span><div id="pick"></div></div><h2>構件規格</h2><dl id="spec"></dl><h2>匯出</h2><div class="btns"><button class="pri" id="xOne">此構件 DXF</button><button id="xAll">全部構件 DXF</button></div></section>
 </aside>
 <main><canvas id="gl"></canvas><canvas id="ov"></canvas><div class="bar" id="views"></div><div id="card" role="status" hidden></div><div class="hint">點選桿件看資訊　Ctrl＋點選可複選　左鍵拖曳旋轉　右鍵平移　滾輪縮放</div></main>
+<dialog id="qDlg" aria-labelledby="qTitle"><form method="dialog"><h3 id="qTitle"></h3>
+<label for="qClient">客戶名稱</label><input class="t" id="qClient" autocomplete="off"><label for="qProject">工程名稱</label><input class="t" id="qProject" autocomplete="off"><label for="qSales">業務</label><input class="t" id="qSales" autocomplete="off"><label for="qAuthor">製表</label><input class="t" id="qAuthor" autocomplete="off">
+<small class="sub">日期自動帶入今天，沒填的欄位會留白。Excel 與 PDF 共用這份資料，只記在這台電腦的瀏覽器。</small>
+<div class="btns"><button class="pri" value="ok" id="qOk"></button><button type="button" id="qCancel">取消</button></div></form></dialog>
 <script>/* 重型爬梯 3D 核心：構件幾何、組裝規則、DXF 匯出。單位 mm，Z 向上。
    尺寸來源：DTL.dwg、支撐架圖塊、2.4×1.5爬梯圖.dwg、重型爬梯(有/無下調整座).dwg（檔名所指實為有/無標準基座） */
 (function (root) {
@@ -827,7 +832,7 @@ function lists(){const rs=qrows();$('#bom').innerHTML=rs.map(r=>`<tr title="${r.
  const g=B.items.filter(i=>removed.has(keyOf(i)));$('#goneBox').hidden=!g.length;$('#goneT').textContent='已刪除構件（'+g.length+'）';$('#gone').replaceChildren(...g.map(i=>{const d=document.createElement('div'),t=document.createElement('span'),b=document.createElement('button');t.textContent=title(i.code)+'　'+where(i)+'　'+mm(i.z)+' mm';b.textContent='復原';b.onclick=()=>{removed.delete(keyOf(i));changed()};d.append(t,b);return d}))}
 function changed(){lists();reselect()}
 function removeSel(){const k=live().map(keyOf).filter(k=>sel.has(k));if(!k.length)return;k.forEach(x=>removed.add(x));undo.push(k);sel.clear();changed()}
-addEventListener('keydown',e=>{if(tab()!=='ladder')return;const num=e.target.type==='number';if(e.key==='Delete'&&!num){removeSel()}else if(e.key==='Escape'&&sel.size){sel.clear();reselect()}else if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'&&!num){let k;while((k=undo.pop())&&!k.some(x=>removed.has(x)));if(k){e.preventDefault();k.forEach(x=>removed.delete(x));changed()}}});
+addEventListener('keydown',e=>{if(tab()!=='ladder'||$('#qDlg').open)return;const num=e.target.type==='number';if(e.key==='Delete'&&!num){removeSel()}else if(e.key==='Escape'&&sel.size){sel.clear();reselect()}else if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'&&!num){let k;while((k=undo.pop())&&!k.some(x=>removed.has(x)));if(k){e.preventDefault();k.forEach(x=>removed.delete(x));changed()}}});
 $('#undoAll').onclick=()=>{B.items.forEach(i=>removed.delete(keyOf(i)));changed()};
 /* --- 爬梯 --- */
 const mm=v=>Math.round(v).toLocaleString('en-US');
@@ -860,12 +865,16 @@ async function saveAs(n,bytes,mime,ext,desc,app){const m=$('#cadMsg');
  save(n,bytes,mime);m.textContent='已下載：'+n}
 $('#xCad').onclick=()=>saveAs(fname()+'_圖面.dxf',LadderDrawing.drawing(B,live().filter(i=>!hidden.has(L.PARTS[i.code].group))).bytes,'application/dxf','.dxf','AutoCAD DXF 圖面','AutoCAD');
 const INFO={client:'qClient',project:'qProject',sales:'qSales',author:'qAuthor'};
-for(const id of Object.values(INFO)){const e=$('#'+id);try{e.value=localStorage.getItem('ladder.'+id)||''}catch(x){}e.oninput=()=>{try{localStorage.setItem('ladder.'+id,e.value)}catch(x){}}}
-const qtyInfo=()=>{const o={};for(const k in INFO)o[k]=$('#'+INFO[k]).value.trim();return o},noItems=()=>!live().length&&($('#cadMsg').textContent='沒有構件可輸出。',true);
-$('#xQty').onclick=()=>noItems()||saveAs(fname()+'_材料數量表.xlsx',Q.xlsx(qrows(),qtyInfo()),'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet','.xlsx','Excel 活頁簿','Excel');
-$('#xPdf').onclick=async()=>noItems()||saveAs(fname()+'_材料數量表.pdf',await Q.pdf(qrows(),qtyInfo()),'application/pdf','.pdf','PDF 文件','PDF 閱讀器');
+/* 表頭資料：本次開啟網頁後填過一次，Excel 與 PDF 就直接代入；重新開啟時對話框帶出上次內容供確認 */
+let info=null;const memo=(id,v)=>{try{if(v===undefined)return localStorage.getItem('ladder.'+id)||'';localStorage.setItem('ladder.'+id,v)}catch(x){return ''}};
+function askInfo(title,ok){const d=$('#qDlg');$('#qTitle').textContent=title;$('#qOk').textContent=ok;for(const k in INFO)$('#'+INFO[k]).value=info?info[k]:memo(INFO[k]);d.showModal();
+ return new Promise(res=>{d.onclose=()=>res(null);d.firstElementChild.onsubmit=()=>{const o={};for(const k in INFO)memo(INFO[k],o[k]=$('#'+INFO[k]).value.trim());info=Object.values(o).some(Boolean)?o:null;
+  $('#qNow').hidden=!info;$('#qNow span').textContent='表頭：'+Object.values(o).filter(Boolean).join('／');res(o)}})}
+$('#qCancel').onclick=()=>$('#qDlg').close('');$('#qEdit').onclick=()=>askInfo('修改表頭資料','儲存');
+async function exportQty(kind,make,...a){if(!live().length){$('#cadMsg').textContent='沒有構件可輸出。';return}const o=info||await askInfo('材料數量表資料','匯出 '+kind);if(o)return saveAs(fname()+'_材料數量表'+a[1],await make(qrows(),o),...a)}
+$('#xQty').onclick=()=>exportQty('Excel',Q.xlsx,'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet','.xlsx','Excel 活頁簿','Excel');
+$('#xPdf').onclick=()=>exportQty('PDF',Q.pdf,'application/pdf','.pdf','PDF 文件','PDF 閱讀器');
 document.querySelectorAll('input[name=pin]').forEach(i=>i.onchange=lists);
-$('#xCsv').onclick=()=>{const rs=qrows();save(fname()+'_料表.csv','\ufeff編號,品名,規格,數量,單重(kg),總重(kg)\r\n'+rs.map(r=>[r.code,r.name,`"${r.spec.replace(/"/g,'""')}"`,r.qty,r.unit,r.total].join(',')).join('\r\n')+`\r\n合計,,,,,${Q.sum(rs)}`,'text/csv')};
 $('#xPng').onclick=()=>{sel.clear();reselect();render();const c=document.createElement('canvas');c.width=ov.width;c.height=ov.height;const k=c.getContext('2d');k.drawImage(el,0,0);k.drawImage(ov,0,0);c.toBlob(b=>save(fname()+'.png',b))};
 $('#xOne').onclick=()=>save(libCode+'_3D.dxf',L.dxf([{code:libCode,x:0,y:0,z:0,rot:0,sy:1,sz:1}],100),'application/dxf');
 $('#xAll').onclick=()=>{const l=L.libraryLayout();save('構件3D模型庫.dxf',L.dxf(l.items,100,l.labels),'application/dxf')};
