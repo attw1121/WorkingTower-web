@@ -45,7 +45,7 @@ main{position:relative;min-width:0;overflow:hidden}canvas{position:absolute;inse
  <div class="f" id="fE"><label for="ext">下調整座伸出量 <b id="extV"></b></label><input id="ext" type="range" min="50" max="500" step="5" value="100"></div>
  <div id="msg" role="status"></div>
  <h2>產生結果</h2><dl id="sum"></dl>
- <h2>匯出</h2><div class="btns"><button class="pri" id="xCad">另存 CAD 圖面</button><button id="xDxf">3D DXF</button><button id="xCsv">料表 CSV</button><button id="xPng">畫面 PNG</button></div><small class="sub" id="cadMsg" role="status">CAD 圖面含平面圖與四個剖面、標註及料號，存成 DXF，可用 AutoCAD 開啟再另存 DWG。</small><small class="sub">網頁版本：2026-12-22 15:22</small>
+ <h2>匯出</h2><div class="btns"><button class="pri" id="xCad">另存 CAD 圖面</button><button id="xCsv">料表 CSV</button><button id="xPng">畫面 PNG</button></div><small class="sub" id="cadMsg" role="status">CAD 圖面含平面圖與四個剖面、標註及料號，存成 DXF，可用 AutoCAD 開啟再另存 DWG。</small><small class="sub">網頁版本：2026-12-22 15:28</small>
  <h2>料表</h2><table><thead><tr><th>料號</th><th>名稱</th><th>數量</th></tr></thead><tbody id="bom"></tbody></table>
  <div id="goneBox" hidden><h2 id="goneT"></h2><div id="gone"></div><button id="undoAll">全部復原</button></div>
  <h2>顯示構件</h2><div class="lay" id="lay"></div>
@@ -703,7 +703,6 @@ $('#xCad').onclick=async()=>{const d=LadderDrawing.drawing(B,live().filter(i=>!h
  if(window.showSaveFilePicker){let h;try{h=await showSaveFilePicker({suggestedName:n,types:[{description:'AutoCAD DXF 圖面',accept:{'application/dxf':['.dxf']}}]})}catch(e){if(e.name==='AbortError')return}
   if(h){try{const w=await h.createWritable();await w.write(d.bytes);await w.close();$('#cadMsg').textContent='已存檔：'+h.name}catch(e){$('#cadMsg').textContent='存檔失敗：檔案可能正在 AutoCAD 中開啟，請換檔名或關閉後再試。'}return}}
  save(n,d.bytes,'application/dxf');$('#cadMsg').textContent='已下載：'+n};
-$('#xDxf').onclick=()=>save(fname()+'.dxf',L.dxf(live().filter(i=>!hidden.has(L.PARTS[i.code].group)),B.opt.ext),'application/dxf');
 $('#xCsv').onclick=()=>save(fname()+'_料表.csv','\ufeff料號,名稱,規格,數量\r\n'+L.bom({items:live()}).map(r=>[r.code,r.name,`"${r.spec}"`,r.qty].join(',')).join('\r\n'),'text/csv');
 $('#xPng').onclick=()=>{sel.clear();reselect();render();const c=document.createElement('canvas');c.width=ov.width;c.height=ov.height;const k=c.getContext('2d');k.drawImage(el,0,0);k.drawImage(ov,0,0);c.toBlob(b=>save(fname()+'.png',b))};
 $('#xOne').onclick=()=>save(libCode+'_3D.dxf',L.dxf([{code:libCode,x:0,y:0,z:0,rot:0,sy:1,sz:1}],100),'application/dxf');
