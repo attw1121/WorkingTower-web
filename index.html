@@ -47,7 +47,7 @@ main{position:relative;min-width:0;overflow:hidden}canvas{position:absolute;inse
  <div class="f" id="fE"><label for="ext">下調整座伸出量 <b id="extV"></b></label><input id="ext" type="range" min="50" max="500" step="5" value="100"></div>
  <div id="msg" role="status"></div>
  <h2>產生結果</h2><dl id="sum"></dl>
- <h2>匯出</h2><div class="btns"><button class="pri" id="xCad">另存 CAD 圖面</button><button class="pri" id="xDpdf">匯出圖面PDF</button><button class="pri" id="xQty">匯出材料數量Excel表</button><button class="pri" id="xPdf">匯出材料數量表PDF</button><button id="xPng">畫面 PNG</button></div><small class="sub" id="cadMsg" role="status">CAD 圖面含平面圖與四個剖面、標註及料號，存成 DXF，可用 AutoCAD 開啟再另存 DWG。</small><small class="sub">網頁版本：2026-12-22 16:21</small>
+ <h2>匯出</h2><div class="btns"><button class="pri" id="xCad">另存 CAD 圖面</button><button class="pri" id="xDpdf">匯出圖面PDF</button><button class="pri" id="xQty">匯出材料數量Excel表</button><button class="pri" id="xPdf">匯出材料數量表PDF</button><button id="xPng">畫面 PNG</button></div><small class="sub" id="cadMsg" role="status">CAD 圖面含平面圖與四個剖面、標註及料號，存成 DXF，可用 AutoCAD 開啟再另存 DWG。</small><small class="sub">網頁版本：2026-12-22 16:37</small>
  <div class="sub" id="qNow" hidden><span></span> <button type="button" id="qEdit">修改表頭資料</button></div>
  <h2>料表</h2><div class="f"><span class="lab">哲管規格</span><div class="seg"><label><input type="radio" name="pin" value="SL-36" checked><span>SL-36</span></label><label><input type="radio" name="pin" value="SL-45A"><span>SL-45A</span></label></div><small class="sub">哲管：每處主架連接處 1 只。爬梯鎖扣：每只爬梯 2 個。</small></div><table><thead><tr><th>料號</th><th>名稱</th><th>數量</th><th>總重 kg</th></tr></thead><tbody id="bom"></tbody></table>
  <div id="goneBox" hidden><h2 id="goneT"></h2><div id="gone"></div><button id="undoAll">全部復原</button></div>
@@ -431,7 +431,15 @@ const LAYERS = { Ring: 4, DIM: 2, TEXT: 4, '樓梯': 7, '隱藏線': 3, '中心�
 const LT = { CENTER: [31.75, -6.35, 6.35, -6.35], HIDDEN: [6.35, -3.175], ACAD_ISO02W100: [12, -3] };
 const LAYER_LT = { '隱藏線': 'HIDDEN', '中心線': 'CENTER' };
 /* 圖塊內料號文字的中心（原圖位置） */
-const LABEL = { H66150: [742, 154], H66180: [856, 154], H66240: [1112, 154], D61515: [697, 612], D61815: [813, 638], D62415: [1036, 630] };
+const LABEL = { H66150: [742, 154], H66180: [856, 154], H66240: [1112, 154] };
+/* 斜桿軸線（圖塊座標，低端 → 高端）；料號沿斜桿方向書寫 */
+const AXIS = { D61515: [186, 83, 1315, 1423], D61815: [194, 76, 1607, 1430], D62415: [204, 75, 2196, 1443] };
+const TAGH = 100, TAGW = 490, TAGOFF = 100;                                          // 料號字高、六字寬、文字中心與桿件中心距離
+/* 兩個旋轉矩形 [cx, cy, 半寬, 半高, 角度(rad)] 是否重疊（分離軸） */
+function hit(a, b) {
+  const ax = q => [[Math.cos(q[4]), Math.sin(q[4])], [-Math.sin(q[4]), Math.cos(q[4])]], A = ax(a), B = ax(b), d = [b[0] - a[0], b[1] - a[1]], dot = (p, q) => p[0] * q[0] + p[1] * q[1];
+  return [...A, ...B].every(n => Math.abs(dot(d, n)) < a[2] * Math.abs(dot(A[0], n)) + a[3] * Math.abs(dot(A[1], n)) + b[2] * Math.abs(dot(B[0], n)) + b[3] * Math.abs(dot(B[1], n)));
+}
 /* 主架料號直書於管外側、兩圓盤之間（圓盤在 400+500k） */
 const VTAG = { x: 100, y: l => l >= 2000 ? 1650 : 650 };
 const TH = 150, ASZ = 125, EXO = 60, EXE = 125, GAP = 60;                          // 標註型式 ISO-25
@@ -451,7 +459,7 @@ function drawing(b, items) {
   const r = x => +(+x).toFixed(3); let bb = [1e9, 1e9, -1e9, -1e9]; const grow = (x, y) => { bb = [Math.min(bb[0], x), Math.min(bb[1], y), Math.max(bb[2], x), Math.max(bb[3], y)]; };
   const line = (o, lay, x1, y1, x2, y2, c) => { o.push(0, 'LINE', 8, lay); if (c) o.push(62, c); o.push(10, r(x1), 20, r(y1), 11, r(x2), 21, r(y2)); };
   const solid = (o, lay, p, c) => { o.push(0, 'SOLID', 8, lay); if (c) o.push(62, c); [p[0], p[1], p[2], p[2]].forEach((q, i) => o.push(10 + i, r(q[0]), 20 + i, r(q[1]))); };
-  const text = (o, lay, s, x, y, h, a = 0, c) => { const cj = /[^\x00-\x7f]/.test(s), w = [...s].reduce((q, z) => q + (z > '\x7f' ? 1 : .5), 0) * h; o.push(0, 'TEXT', 8, lay); if (c) o.push(62, c); o.push(10, r(x - w / 2), 20, r(y - h / 2), 40, h, 1, s, 50, a, 7, cj ? 'KAIU' : 'TIMES', 72, 1, 11, r(x), 21, r(y), 73, 2); };
+  const text = (o, lay, s, x, y, h, a = 0, c) => { const cj = /[^\x00-\x7f]/.test(s), w = [...s].reduce((q, z) => q + (z > '\x7f' ? 1 : .5), 0) * h; o.push(0, 'TEXT', 8, lay); if (c) o.push(62, c); const ca = Math.cos(a * Math.PI / 180), sa = Math.sin(a * Math.PI / 180); o.push(10, r(x - ca * w / 2 + sa * h / 2), 20, r(y - sa * w / 2 - ca * h / 2), 40, h, 1, s, 50, r(a), 7, cj ? 'KAIU' : 'TIMES', 72, 1, 11, r(x), 21, r(y), 73, 2); };
   const arrow = (o, lay, x, y, dx, dy, len, wid, c) => solid(o, lay, [[x, y], [x - dx * len - dy * wid / 2, y - dy * len + dx * wid / 2], [x - dx * len + dy * wid / 2, y - dy * len - dx * wid / 2]], c);
   const prims = (o, ps) => ps.forEach(p => { const [lay, c, lt] = K.styles[p[1]].split('|'), pre = t => { o.push(0, t, 8, lay); if (lt) o.push(6, lt); if (c) o.push(62, c); };
     if (p[0] === 'L') { pre('LINE'); o.push(10, r(p[2]), 20, r(p[3]), 11, r(p[4]), 21, r(p[5])); }
@@ -496,18 +504,30 @@ function drawing(b, items) {
     A: { name: 'A', w: BX, on: i => Math.abs(i.y) < 1, u: i => i.x, du: dx => dx, chain: -425.4, tot: -875.4, code: T.ledger },
     B: { name: 'B', w: BX, on: i => Math.abs(i.y - BY) < 1, u: i => BX - i.x, du: dx => -dx, chain: -425.4, tot: -875.4, code: T.ledger },
   };
-  const tag = (code, x, y, z, sx, sy) => { const q = LABEL[code]; if (q) text(ents, 'Ring', code, x + sx * q[0], y + z + sy * q[1], 100, 0, code[0] === 'D' ? 80 : 0); };
+  /* 斜桿料號：在桿件上下兩側沿長度找位置，先避開其他料號，再避開其他桿件，並儘量靠近中點 */
+  function braceTags(list, texts, bars, x0, x1) {
+    for (const [code, x, z, sx] of list) {
+      const q = AXIS[code], a = [x + sx * q[0], z + q[1]], c = [x + sx * q[2], z + q[3]], th = Math.atan((c[1] - a[1]) / (c[0] - a[0])), n = [-Math.sin(th), Math.cos(th)], own = bars.find(o => o.id === code + x + ',' + z + ',' + sx); let best = null;
+      for (let t = .16; t < .85; t += .02) for (const side of [1, -1]) {
+        const box = [a[0] + (c[0] - a[0]) * t + n[0] * side * TAGOFF, a[1] + (c[1] - a[1]) * t + n[1] * side * TAGOFF, TAGW / 2 + 12, TAGH / 2 + 12, th], ex = box[2] * Math.cos(th) + box[3] * Math.abs(Math.sin(th));
+        const cost = texts.filter(o => hit(box, o)).length * 1000 + (box[0] - ex < x0 + 30 || box[0] + ex > x1 - 30 ? 400 : 0) + bars.filter(o => o !== own && hit(box, o)).length * 30 + Math.abs(t - .5) * 40 + (side < 0 ? 3 : 0);
+        if (!best || cost < best.cost - 1e-9) best = { cost, box };
+      }
+      texts.push(best.box); text(ents, 'Ring', code, best.box[0], best.box[1], TAGH, th * 180 / Math.PI, 80);
+    }
+  }
   for (const k in V) {
-    const v = V[k], ox = xs[k], side = k === 'A' || k === 'B', zs = new Set();
+    const v = V[k], ox = xs[k], side = k === 'A' || k === 'B', zs = new Set(), texts = [], bars = [], braces = [];
     for (const i of items) {
       const g = L.PARTS[i.code].group, a = i.rot * Math.PI / 180, d = Math.round(v.du(Math.round(Math.cos(a)), Math.round(Math.sin(a)))), u = v.u(i);
       if (g === 'stair' || g === 'rail') {
         if (side) ins(i.code, ox + u, i.z, d, 1); else if (g === 'stair') ins(i.code + '_F', ox + u, i.z, u < 1 ? 1 : -1, 1);
       } else if (!v.on(i)) continue;
       else if (g === 'v' || g === 'base') { ins(i.code, ox + u, i.z, 1, i.sz); if (g === 'v') text(ents, 'Ring', i.code, ox + u + (u < 1 ? -1 : 1) * VTAG.x, i.z + i.sz * VTAG.y(+i.code.slice(3) * 10), 100, 90); }
-      else if (g === 'h' && d) { ins(i.code, ox, i.z); tag(i.code, ox, 0, i.z, 1, 1); zs.add(Math.round(i.z)); }
-      else if (g === 'd' && d) { ins(i.code, ox + u, i.z, d); tag(i.code, ox + u, 0, i.z, d, 1); }
+      else if (g === 'h' && d) { ins(i.code, ox, i.z); const q = LABEL[i.code]; text(ents, 'Ring', i.code, ox + q[0], i.z + q[1], TAGH); texts.push([ox + q[0], i.z + q[1], TAGW / 2, TAGH / 2, 0]); bars.push([ox + v.w / 2, i.z, v.w / 2, 24, 0]); zs.add(Math.round(i.z)); }
+      else if (g === 'd' && d) { ins(i.code, ox + u, i.z, d); const q = AXIS[i.code], x = ox + u; braces.push([i.code, x, i.z, d]); bars.push(Object.assign([x + d * (q[0] + q[2]) / 2, i.z + (q[1] + q[3]) / 2, Math.hypot(q[2] - q[0], q[3] - q[1]) / 2, 24, Math.atan(d * (q[3] - q[1]) / (q[2] - q[0]))], { id: i.code + x + ',' + i.z + ',' + d })); }
     }
+    braceTags(braces, texts, bars, ox, ox + v.w);
     const z = [...zs].sort((a, b) => a - b); for (let i = 1; i < z.length; i++) dim(ox - 67, z[i - 1], ox - 67, z[i], ox + v.chain, true);   // 橫桿間距
     dim(ox, 0, ox - 67, b.landing, ox + v.tot, true);                                                                                       // 平台總高
     const rx = ox + v.w, st = []; let y = ext; if (b.opt.collar) { st.push([y, y + 200]); y += 200; }
@@ -559,7 +579,7 @@ function drawing(b, items) {
   blocks.forEach((e, c) => block('LD2D_' + c, 0, e)); dims.forEach(([n, e]) => block(n, 1, e));
   w(0, 'ENDSEC', 0, 'SECTION', 2, 'ENTITIES'); for (const x of ents) o.push(x); w(0, 'ENDSEC', 0, 'EOF');
   const s = []; for (let i = 0; i < o.length; i += 2) s.push(o[i] + '\r\n' + o[i + 1]);
-  return { bytes: encode(s.join('\r\n') + '\r\n'), bbox: bb, dims: dims.length, ents, blocks, dims2d: dims };
+  return { bytes: encode(s.join('\r\n') + '\r\n'), hit, bbox: bb, dims: dims.length, ents, blocks, dims2d: dims };
 }
 if (isNode) module.exports = { drawing }; else root.LadderDrawing = { drawing };
 })(typeof window !== 'undefined' ? window : globalThis);
