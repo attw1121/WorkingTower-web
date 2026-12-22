@@ -47,7 +47,7 @@ main{position:relative;min-width:0;overflow:hidden}canvas{position:absolute;inse
  <div class="f" id="fE"><label for="ext">下調整座伸出量 <b id="extV"></b></label><input id="ext" type="range" min="50" max="500" step="5" value="100"></div>
  <div id="msg" role="status"></div>
  <h2>產生結果</h2><dl id="sum"></dl>
- <h2>匯出</h2><div class="btns"><button class="pri" id="xCad">另存 CAD 圖面</button><button class="pri" id="xQty">匯出材料數量Excel表</button><button class="pri" id="xPdf">匯出材料數量表PDF</button><button id="xPng">畫面 PNG</button></div><small class="sub" id="cadMsg" role="status">CAD 圖面含平面圖與四個剖面、標註及料號，存成 DXF，可用 AutoCAD 開啟再另存 DWG。</small><small class="sub">網頁版本：2026-12-22 16:12</small>
+ <h2>匯出</h2><div class="btns"><button class="pri" id="xCad">另存 CAD 圖面</button><button class="pri" id="xDpdf">匯出圖面PDF</button><button class="pri" id="xQty">匯出材料數量Excel表</button><button class="pri" id="xPdf">匯出材料數量表PDF</button><button id="xPng">畫面 PNG</button></div><small class="sub" id="cadMsg" role="status">CAD 圖面含平面圖與四個剖面、標註及料號，存成 DXF，可用 AutoCAD 開啟再另存 DWG。</small><small class="sub">網頁版本：2026-12-22 16:21</small>
  <div class="sub" id="qNow" hidden><span></span> <button type="button" id="qEdit">修改表頭資料</button></div>
  <h2>料表</h2><div class="f"><span class="lab">哲管規格</span><div class="seg"><label><input type="radio" name="pin" value="SL-36" checked><span>SL-36</span></label><label><input type="radio" name="pin" value="SL-45A"><span>SL-45A</span></label></div><small class="sub">哲管：每處主架連接處 1 只。爬梯鎖扣：每只爬梯 2 個。</small></div><table><thead><tr><th>料號</th><th>名稱</th><th>數量</th><th>總重 kg</th></tr></thead><tbody id="bom"></tbody></table>
  <div id="goneBox" hidden><h2 id="goneT"></h2><div id="gone"></div><button id="undoAll">全部復原</button></div>
@@ -559,9 +559,80 @@ function drawing(b, items) {
   blocks.forEach((e, c) => block('LD2D_' + c, 0, e)); dims.forEach(([n, e]) => block(n, 1, e));
   w(0, 'ENDSEC', 0, 'SECTION', 2, 'ENTITIES'); for (const x of ents) o.push(x); w(0, 'ENDSEC', 0, 'EOF');
   const s = []; for (let i = 0; i < o.length; i += 2) s.push(o[i] + '\r\n' + o[i + 1]);
-  return { bytes: encode(s.join('\r\n') + '\r\n'), bbox: bb, dims: dims.length };
+  return { bytes: encode(s.join('\r\n') + '\r\n'), bbox: bb, dims: dims.length, ents, blocks, dims2d: dims };
 }
 if (isNode) module.exports = { drawing }; else root.LadderDrawing = { drawing };
+})(typeof window !== 'undefined' ? window : globalThis);
+
+/* 圖面 PDF：把 drawing2d 產生的圖元轉成黑白向量 PDF（內容與 CAD 圖面相同）；中文以高解析點陣字形嵌入，不受對方電腦字型影響 */
+(function (root) {
+'use strict';
+const PAPERS = [['A3', 297, 420], ['A2', 420, 594], ['A1', 594, 841], ['A0', 841, 1189]], SCALES = [25, 30, 40, 50, 60, 75, 100], MARGIN = 10, FOOT = 6, MM = 72 / 25.4;
+/* Times-Roman 字寬（1/1000 em）；AutoCAD 字高＝大寫字高 0.662 em */
+const CAP = .662, TW = { ' ': 250, '-': 333, '.': 250, ':': 278, '(': 333, ')': 333, '=': 564, A: 722, B: 667, C: 667, D: 722, E: 611, H: 722, I: 333, J: 389, L: 611, N: 722, O: 722, P: 556, S: 556, T: 611, U: 722, V: 722 };
+const width = s => [...s].reduce((q, c) => q + (TW[c] || 500), 0) / 1000;
+/* 由小紙張開始，選可容納整張圖的最大標準比例；皆不可時用 A0 並取整十比例 */
+function sheet(w, h) {
+  const fit = (W, H, k) => w / k <= W - 2 * MARGIN && h / k <= H - 2 * MARGIN - FOOT;
+  for (const [n, a, b] of PAPERS) for (const k of SCALES) for (const [W, H] of [[b, a], [a, b]]) if (fit(W, H, k)) return { name: n, W, H, k };
+  const [n, a, b] = PAPERS[3]; for (let k = 110; ; k += 10) for (const [W, H] of [[b, a], [a, b]]) if (fit(W, H, k)) return { name: n, W, H, k };
+}
+const n2 = v => String(+(+v).toFixed(2));
+function arc(x, y, r, a, b) {
+  while (b <= a) b += 360; const n = Math.ceil((b - a) / 90 - 1e-9), d = (b - a) / n * Math.PI / 180, t = 4 / 3 * Math.tan(d / 4), o = []; let p = a * Math.PI / 180;
+  o.push(n2(x + r * Math.cos(p)), n2(y + r * Math.sin(p)), 'm');
+  for (let i = 0; i < n; i++, p += d) { const c = Math.cos(p), s = Math.sin(p), e = Math.cos(p + d), f = Math.sin(p + d); o.push(...[x + r * (c - t * s), y + r * (s + t * c), x + r * (e + t * f), y + r * (f - t * e), x + r * e, y + r * f].map(n2), 'c'); }
+  return o.join(' ') + ' S';
+}
+/* 圖元（DXF 群碼陣列）→ PDF 繪圖指令 */
+function render(e, cx) {
+  const out = []; let poly = null, i = 0;
+  while (i < e.length) {
+    const t = e[i + 1], g = {}; for (i += 2; i < e.length && e[i] !== 0; i += 2) g[e[i]] = e[i + 1];
+    if (t === 'LINE') out.push(`${n2(g[10])} ${n2(g[20])} m ${n2(g[11])} ${n2(g[21])} l S`);
+    else if (t === 'CIRCLE') out.push(arc(g[10], g[20], g[40], 0, 360));
+    else if (t === 'ARC') out.push(arc(g[10], g[20], g[40], g[50], g[51]));
+    else if (t === 'SOLID') out.push(`${n2(g[10])} ${n2(g[20])} m ${n2(g[11])} ${n2(g[21])} l ${n2(g[12])} ${n2(g[22])} l f`);
+    else if (t === 'POLYLINE') poly = []; else if (t === 'VERTEX') poly.push(`${n2(g[10])} ${n2(g[20])} ${poly.length ? 'l' : 'm'}`); else if (t === 'SEQEND') { out.push(poly.join(' ') + ' S'); poly = null; }
+    else if (t === 'TEXT') out.push(cx.text(g[1], g[11], g[21], g[40], g[50]));
+    else if (t === 'INSERT') { const a = g[50] * Math.PI / 180, c = Math.cos(a), s = Math.sin(a); out.push(`q ${[g[41] * c, g[41] * s, -g[42] * s, g[42] * c].map(v => +v.toFixed(6)).join(' ')} ${n2(g[10])} ${n2(g[20])} cm /${cx.block(g[2])} Do Q`); }
+    else if (t === 'DIMENSION') out.push(cx.dim(g[2]));
+    else if (t !== 'POINT') throw Error('PDF 未支援的圖元 ' + t);
+  }
+  return out.join('\n');
+}
+/* 含中文的字串：以 canvas 繪成 1 位元遮罩 */
+function glyphMask(s) {
+  const E = 200, K = '"標楷體","DFKai-SB","BiauKai",serif', c = document.createElement('canvas'); let g = c.getContext('2d'); g.font = `${E}px ${K}`;
+  const w = Math.ceil(g.measureText(s).width / 8) * 8 + 16, h = Math.round(E * 1.25); c.width = w; c.height = h; g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, w, h); g.fillStyle = '#000'; g.font = `${E}px ${K}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(s, w / 2, h / 2);
+  const px = g.getImageData(0, 0, w, h).data, b = new Uint8Array(w / 8 * h).fill(255); for (let i = 0; i < w * h; i++) if (px[4 * i] < 128) b[i >> 3] &= ~(128 >> (i & 7));
+  return { w, h, b, em: E };
+}
+async function pdf(d) {
+  const [x0, y0, x1, y1] = d.bbox, p = sheet(x1 - x0, y1 - y0), k = p.k, u = MM / k, enc = new TextEncoder(), objs = [null, '<</Type/Catalog/Pages 2 0 R>>', '<</Type/Pages/Kids[3 0 R]/Count 1>>', null, '<</Type/Font/Subtype/Type1/BaseFont/Times-Roman/Encoding/WinAnsiEncoding>>', null];
+  const pack = async b => typeof CompressionStream === 'undefined' ? [b, ''] : [new Uint8Array(await new Response(new Blob([b]).stream().pipeThrough(new CompressionStream('deflate'))).arrayBuffer()), '/Filter/FlateDecode'];
+  const stream = async (head, data) => { const [b, f] = await pack(typeof data === 'string' ? enc.encode(data) : data); return [`<<${head}${f}/Length ${b.length}>>`, b]; };
+  const names = new Map(), masks = new Map(), dims = new Map(d.dims2d), esc = s => s.replace(/[\\()]/g, '\\$&');
+  const cx = {
+    block: n => { if (!names.has(n)) names.set(n, 'B' + names.size); return names.get(n); }, dim: n => render(dims.get(n), cx),
+    text(s, x, y, h, rot) {
+      const a = rot * Math.PI / 180, c = +Math.cos(a).toFixed(6), q = +Math.sin(a).toFixed(6);
+      if (/[^\x20-\x7e]/.test(s)) { if (!masks.has(s)) masks.set(s, Object.assign(glyphMask(s), { id: 'M' + masks.size })); const m = masks.get(s), z = 1.37 * h / m.em; return `q ${c} ${q} ${-q} ${c} ${n2(x)} ${n2(y)} cm ${n2(m.w * z)} 0 0 ${n2(m.h * z)} ${n2(-m.w * z / 2)} ${n2(-m.h * z / 2)} cm /${m.id} Do Q`; }
+      const f = h / CAP, w = width(s) * f; return `BT /F ${n2(f)} Tf ${c} ${q} ${-q} ${c} ${n2(x - c * w / 2 + q * h / 2)} ${n2(y - q * w / 2 - c * h / 2)} Tm (${esc(s)}) Tj ET`;
+    },
+  };
+  const body = render(d.ents, cx), W = p.W * MM, H = p.H * MM, tx = (W - (x1 - x0) * u) / 2 - x0 * u, ty = (H + FOOT * MM - (y1 - y0) * u) / 2 - y0 * u, foot = `SCALE 1:${k} (${p.name})`;
+  const main = `1 J 1 j q ${u.toFixed(7)} 0 0 ${u.toFixed(7)} ${n2(tx)} ${n2(ty)} cm ${n2(.13 * k)} w\n${body}\nQ BT /F 10 Tf ${n2(W - MARGIN * MM - width(foot) * 10)} ${n2(MARGIN * MM)} Td (${esc(foot)}) Tj ET`;
+  const blocks = new Map([...d.blocks].map(([c, e]) => ['LD2D_' + c, e])), xo = [];
+  for (const [n, id] of names) { const c = render(blocks.get(n), cx); xo.push(`/${id} ${objs.length} 0 R`); objs.push(await stream(`/Type/XObject/Subtype/Form/BBox[-5000 -5000 5000 5000]`, c)); }
+  for (const m of masks.values()) { xo.push(`/${m.id} ${objs.length} 0 R`); objs.push(await stream(`/Type/XObject/Subtype/Image/ImageMask true/Width ${m.w}/Height ${m.h}/BitsPerComponent 1`, m.b)); }
+  objs[3] = `<</Type/Page/Parent 2 0 R/MediaBox[0 0 ${n2(W)} ${n2(H)}]/Resources<</Font<</F 4 0 R>>/XObject<<${xo.join('')}>>>>/Contents 5 0 R>>`; objs[5] = await stream('', main);
+  const parts = [], at = []; let off = 0; const put = q => { const b = typeof q === 'string' ? enc.encode(q) : q; parts.push(b); off += b.length; };
+  put('%PDF-1.4\n'); objs.forEach((q, i) => { if (!i) return; at.push(off); put(`${i} 0 obj\n`); if (typeof q === 'string') put(q); else { put(q[0] + '\nstream\n'); put(q[1]); put('\nendstream'); } put('\nendobj\n'); });
+  const xr = off; put(`xref\n0 ${objs.length}\n0000000000 65535 f \n${at.map(a => String(a).padStart(10, '0') + ' 00000 n \n').join('')}trailer\n<</Size ${objs.length}/Root 1 0 R>>\nstartxref\n${xr}\n%%EOF\n`);
+  const out = new Uint8Array(off); let q = 0; for (const b of parts) { out.set(b, q); q += b.length; } return { bytes: out, paper: p.name, scale: k };
+}
+if (typeof module !== 'undefined') module.exports = { pdf, sheet }; else root.LadderDrawingPdf = { pdf, sheet };
 })(typeof window !== 'undefined' ? window : globalThis);
 
 /* 重量表.xlsx「重量表」工作表：[No, 編號, 品名, 規格, 單重 kg]；LOGO 取自 數量表範例.pdf */
@@ -865,7 +936,9 @@ async function saveAs(n,bytes,mime,ext,desc,app){const m=$('#cadMsg');
  if(window.showSaveFilePicker){let h;try{h=await showSaveFilePicker({suggestedName:n,types:[{description:desc,accept:{[mime]:[ext]}}]})}catch(e){if(e.name==='AbortError')return}
   if(h){try{const w=await h.createWritable();await w.write(bytes);await w.close();m.textContent='已存檔：'+h.name}catch(e){m.textContent=`存檔失敗：檔案可能正在 ${app} 中開啟，請換檔名或關閉後再試。`}return}}
  save(n,bytes,mime);m.textContent='已下載：'+n}
-$('#xCad').onclick=()=>saveAs(fname()+'_圖面.dxf',LadderDrawing.drawing(B,live().filter(i=>!hidden.has(L.PARTS[i.code].group))).bytes,'application/dxf','.dxf','AutoCAD DXF 圖面','AutoCAD');
+const draw2d=()=>LadderDrawing.drawing(B,live().filter(i=>!hidden.has(L.PARTS[i.code].group)));
+$('#xDpdf').onclick=async()=>saveAs(fname()+'_圖面.pdf',(await LadderDrawingPdf.pdf(draw2d())).bytes,'application/pdf','.pdf','PDF 文件','PDF 閱讀器');
+$('#xCad').onclick=()=>saveAs(fname()+'_圖面.dxf',draw2d().bytes,'application/dxf','.dxf','AutoCAD DXF 圖面','AutoCAD');
 const INFO={client:'qClient',project:'qProject',sales:'qSales',author:'qAuthor'};
 /* 表頭資料：本次開啟網頁後填過一次，Excel 與 PDF 就直接代入；重新開啟時對話框帶出上次內容供確認 */
 let info=null;const memo=(id,v)=>{try{if(v===undefined)return localStorage.getItem('ladder.'+id)||'';localStorage.setItem('ladder.'+id,v)}catch(x){return ''}};
