@@ -47,7 +47,7 @@ main{position:relative;min-width:0;overflow:hidden}canvas{position:absolute;inse
  <div class="f" id="fE"><label for="ext">下調整座伸出量 <b id="extV"></b></label><input id="ext" type="range" min="50" max="500" step="5" value="100"></div>
  <div id="msg" role="status"></div>
  <h2>產生結果</h2><dl id="sum"></dl>
- <h2>匯出</h2><div class="btns"><button class="pri" id="xCad">另存 CAD 圖面</button><button class="pri" id="xQty">匯出材料數量Excel表</button><button class="pri" id="xPdf">匯出材料數量表PDF</button><button id="xPng">畫面 PNG</button></div><small class="sub" id="cadMsg" role="status">CAD 圖面含平面圖與四個剖面、標註及料號，存成 DXF，可用 AutoCAD 開啟再另存 DWG。</small><small class="sub">網頁版本：2026-12-22 16:08</small>
+ <h2>匯出</h2><div class="btns"><button class="pri" id="xCad">另存 CAD 圖面</button><button class="pri" id="xQty">匯出材料數量Excel表</button><button class="pri" id="xPdf">匯出材料數量表PDF</button><button id="xPng">畫面 PNG</button></div><small class="sub" id="cadMsg" role="status">CAD 圖面含平面圖與四個剖面、標註及料號，存成 DXF，可用 AutoCAD 開啟再另存 DWG。</small><small class="sub">網頁版本：2026-12-22 16:12</small>
  <div class="sub" id="qNow" hidden><span></span> <button type="button" id="qEdit">修改表頭資料</button></div>
  <h2>料表</h2><div class="f"><span class="lab">哲管規格</span><div class="seg"><label><input type="radio" name="pin" value="SL-36" checked><span>SL-36</span></label><label><input type="radio" name="pin" value="SL-45A"><span>SL-45A</span></label></div><small class="sub">哲管：每處主架連接處 1 只。爬梯鎖扣：每只爬梯 2 個。</small></div><table><thead><tr><th>料號</th><th>名稱</th><th>數量</th><th>總重 kg</th></tr></thead><tbody id="bom"></tbody></table>
  <div id="goneBox" hidden><h2 id="goneT"></h2><div id="gone"></div><button id="undoAll">全部復原</button></div>
@@ -844,11 +844,13 @@ function update(refit=true){const o=opts(),by=val('by');$('#typeNote').textConte
  msg.textContent=t;$('#extV').textContent=mm(o.ext)+' mm';B=L.build(o);const s={};B.stack.forEach(c=>s[c]=(s[c]||0)+1);
  $('#sum').innerHTML=[['層數',B.opt.floors+' 層'],['平台高度',mm(B.landing)+' mm'],['主架頂高',mm(B.top)+' mm'],['平面尺寸',mm(B.type.bx)+' × 1,500 mm'],['第一層圓盤高',mm(B.z0)+' mm'],['每柱主架（由下而上）',Object.entries(s).map(([c,n])=>c+(n>1?' ×'+n:'')).join('<br>')]].map(([a,b])=>`<dt>${a}</dt><dd>${b}</dd>`).join('')+'<dt>總重量（含附件）</dt><dd id="wsum"></dd>';
  lists();ladderScene(refit);card()}
-function ladderScene(refit){const X=B.type.bx,Y=L.BAY_Y,F=B.floorsZ,d=[],v=view,add=(a,b,off,s,minor)=>d.push({a,b,off,s,minor});
+/* 立柱標註：依該柱實際使用的構件分段（調整座伸出量、標準基座、各支主架長度） */
+function postDims(x,y){return live().filter(i=>i.x===x&&i.y===y&&/^(J|V6)/.test(i.code)).map(i=>{if(i.code[0]==='J')return[0,B.opt.ext];const l=+i.code.slice(3)*10,b=i.sz<0?i.z-l:i.z;return[b,b+l]})}
+function ladderScene(refit){const X=B.type.bx,Y=L.BAY_Y,d=[],v=view,add=(a,b,off,s,minor)=>d.push({a,b,off,s,minor});
  if(v==='plan'){add([0,0,0],[X,0,0],[0,-350,0],String(X));add([0,0,0],[0,Y,0],[-350,0,0],'1500')}
  else{const side={A:[[X,0],[350,0]],B:[[0,Y],[-350,0]],s1:[[0,0],[0,-350]],s2:[[X,Y],[0,350]]}[v]||[[X,0],[330,-120]],p=side[0],o=side[1];
   if(v!=='s1'&&v!=='s2'){const y=v==='B'?Y:0;add([0,y,0],[X,y,0],[0,v==='B'?1:-1,-320],String(X))}if(v!=='A'&&v!=='B'){const x=v==='s2'?X:0;add([x,0,0],[x,Y,0],[v==='s2'?1:-1,0,-320],'1500')}
-  const o1=[o[0]*.55,o[1]*.55,0],o2=[o[0]*2.6,o[1]*2.6,0];for(let i=0;i+1<F.length;i++)add([...p,F[i]],[...p,F[i+1]],o1,'1500',true);add([...p,0],[...p,F[0]],o1,mm(F[0]),true);add([...p,0],[...p,B.landing],o2,'平台 '+mm(B.landing));}
+  const o1=[o[0]*.55,o[1]*.55,0],o2=[o[0]*2.6,o[1]*2.6,0];postDims(...p).forEach(([a,b])=>add([...p,a],[...p,b],o1,String(Math.round(b-a)),true));add([...p,0],[...p,B.landing],o2,'平台 '+mm(B.landing));}
  setScene(live(),B.opt.ext,[-120,-120,0,X+120,Y+120,B.top],d,refit)}
 /* --- 構件庫 --- */
 function libScene(){const p=L.PARTS[libCode],m=p.mesh,b=[1e9,1e9,1e9,-1e9,-1e9,-1e9];m.v.forEach(q=>q.forEach((x,i)=>{b[i]=Math.min(b[i],x);b[i+3]=Math.max(b[i+3],x)}));
