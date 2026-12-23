@@ -48,7 +48,7 @@ main{position:relative;min-width:0;overflow:hidden}canvas{position:absolute;inse
  <div class="f" id="fE"><label for="ext">下調整座伸出量 <b id="extV"></b></label><input id="ext" type="range" min="50" max="500" step="5" value="100"></div>
  <div id="msg" role="status"></div>
  <h2>產生結果</h2><dl id="sum"></dl>
- <h2>匯出</h2><div class="btns"><button class="pri" id="xCad">另存 CAD 圖面</button><button class="pri" id="xDpdf">匯出圖面PDF</button><button class="pri" id="xQty">匯出材料數量Excel表</button><button class="pri" id="xPdf">匯出材料數量表PDF</button><button class="pri" id="xCalc">匯出風力地震力計算書PDF</button><button id="xPng">畫面 PNG</button></div><small class="sub" id="cadMsg" role="status">CAD 圖面含平面圖與四個剖面、標註及料號，存成 DXF，可用 AutoCAD 開啟再另存 DWG。</small><small class="sub">網頁版本：2026-12-23 12:37</small>
+ <h2>匯出</h2><div class="btns"><button class="pri" id="xCad">另存 CAD 圖面</button><button class="pri" id="xDpdf">匯出圖面PDF</button><button class="pri" id="xQty">匯出材料數量Excel表</button><button class="pri" id="xPdf">匯出材料數量表PDF</button><button class="pri" id="xCalc">匯出風力地震力計算書PDF</button><button id="xPng">畫面 PNG</button></div><small class="sub" id="cadMsg" role="status">CAD 圖面含平面圖與四個剖面、標註及料號，存成 DXF，可用 AutoCAD 開啟再另存 DWG。</small><small class="sub">網頁版本：2026-12-23 15:06</small>
  <div class="sub" id="qNow" hidden><span></span> <button type="button" id="qEdit">修改表頭資料</button></div>
  <h2>料表</h2><div class="f"><span class="lab">哲管規格</span><div class="seg"><label><input type="radio" name="pin" value="SL-36" checked><span>SL-36</span></label><label><input type="radio" name="pin" value="SL-45A"><span>SL-45A</span></label></div><small class="sub">哲管：每處主架連接處 1 只。爬梯鎖扣：每只爬梯 2 個。</small></div><table><thead><tr><th>料號</th><th>名稱</th><th>數量</th><th>總重 kg</th></tr></thead><tbody id="bom"></tbody></table>
  <div id="goneBox" hidden><h2 id="goneT"></h2><div id="gone"></div><button id="undoAll">全部復原</button></div>
@@ -1141,7 +1141,7 @@ function compose(d, b, items, r, info) {
   const s = r.site, w = r.wind, e = r.eq, sp = e.sp, bx = b.type.bx / 1000, dt = info.date || new Date(), C = w.c, terr = { A: '大城市市中心', B: '市郊、小市鎮', C: '平坦開闊、海岸' }[s.terrain], V = C.I * C.r * s.V10, n = b.floorsZ.length - 1;
   const zone = s.zone ? `臺北${'一二三'[s.zone - 1]}區` : '', big = [...r.stab].sort((a, c) => a.FS - c.FS)[0], [wx, wy] = w.dirs, X = root.LadderTies, Fr = root.LadderFrame, live = s.live * bx * 1.5, tie = s.tie && X.need(r) ? X.design(b, r, { ...s.tie, test: zs => Fr.check(b, items, r, zs, live).worst.ratio }) : null, cp = Fr.check(b, items, r, tie ? tie.zs : [], live), fk = x => isFinite(x) ? f(x) : '不穩定', nm = q => q.axis ? '短向（1.5 m）' : `長向（${bx} m）`;
   d.h1('一、計算結果');
-  d.table([['作用力', 2.8, 'left'], ['底部總橫力 kgf', 1.9, 'right'], ['載重組合', 2, 'center'], ['傾倒力矩 kgf·m', 2, 'right'], ['抗傾力矩 kgf·m', 2, 'right'], ['抗傾比', 1, 'right']], r.stab.map(x => [x.name, f0(x.V), x.kind === '風力' ? '0.7D ± 1.25W' : '0.7D ± 0.8E', f0(x.M), f0(x.Mr), f(x.FS)])); d.p(`底部總橫力未乘載重係數；傾倒、抗傾力矩已乘係數，抗傾比不小於 ${f(X.FS_OT, 1)} 即為穩定。`, { z: 9.5 });
+  d.table([['作用力', 2.8, 'left'], ['設計水平總橫力 kgf', 1.9, 'right'], ['載重組合', 2, 'center'], ['傾倒力矩 kgf·m', 2, 'right'], ['抗傾力矩 kgf·m', 2, 'right'], ['抗傾比', 1, 'right']], r.stab.map(x => [x.name, f0(x.V), x.kind === '風力' ? '0.7D ± 1.25W' : '0.7D ± 0.8E', f0(x.M), f0(x.Mr), f(x.FS)])); d.p(`設計水平總橫力未乘載重係數；傾倒、抗傾力矩已乘係數，抗傾比不小於 ${f(X.FS_OT, 1)} 即為穩定。`, { z: 9.5 });
   if (!X.need(r)) d.p(`抗傾比均不小於 ${f(X.FS_OT, 1)}，爬梯可由自重維持穩定。最不利情況為${big.name}，抗傾比 ${f(big.FS)}。`);
   else d.p(`最不利情況為${big.name}，抗傾比 ${f(big.FS)}，小於 ${f(X.FS_OT, 1)}，爬梯無法靠自重獨立站立，必須以壁連座與結構體連接。`);
   if (tie) {
@@ -1151,7 +1151,7 @@ function compose(d, b, items, r, info) {
   }
   d.table([['爬梯容許承載力檢核', 3.2, 'left'], ['計算值', 2.2, 'right'], ['容許值', 2.2, 'right'], ['判定', 1, 'center']], [['總垂直載重 D + L，kgf', f0(cp.demand), `≤ ${f0(cp.cap)}`, cp.demand <= cp.cap ? 'OK' : 'NG'], ['每層活載重（D + L）kgf', f0(live), `≤ ${f0(Math.max(0, cp.spare))}`, live <= cp.spare ? 'OK' : 'NG'], [`最大應力比（${cp.worst.name}${cp.worst.dir ? '，' + cp.worst.dir : ''}）`, fk(cp.worst.ratio), '≤ 1.00', cp.worst.ratio <= 1 ? 'OK' : 'NG'], ['立柱長細比 KL / r', cp.stable ? f(cp.w.lam, 1) : '不穩定', '≤ 200', cp.slim ? 'OK' : 'NG']]);
   d.p(cp.ok ? `爬梯承載力足夠，詳見第${tie ? '六' : '五'}章。${cp.up > 0 ? `底座須錨固，抗拔力至少 ${f0(cp.up)} kgf。` : ''}` : !cp.stable ? '模型中的構件不足以形成穩定構架，應補回橫桿、斜桿。' : !cp.slim ? '立柱長細比超過 200，應補足斜桿、橫桿或加密壁連座。' : '爬梯承載力不足，應降低活載重、加密壁連座或加強構架。');
-  const mx = Math.max(...r.stab.map(x => x.V)); d.p(`水平力由${r.stab.find(x => x.V === mx).name}控制，底部總橫力 ${f0(mx)} kgf。風力與地震力不同時作用。`);
+  const mx = Math.max(...r.stab.map(x => x.V)); d.p(`水平力由${r.stab.find(x => x.V === mx).name}控制，設計水平總橫力 ${f0(mx)} kgf。風力與地震力不同時作用。`);
   d.h1('二、設計條件');
   d.kv([
     ['工程名稱', info.project || '—', `客戶：${info.client || '—'}`], ['計算日期', [dt.getFullYear(), dt.getMonth() + 1, dt.getDate()].join('/'), `製表：${info.author || '—'}`],
