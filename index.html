@@ -48,7 +48,7 @@ main{position:relative;min-width:0;overflow:hidden}canvas{position:absolute;inse
  <div class="f" id="fE"><label for="ext">下調整座伸出量 <b id="extV"></b></label><input id="ext" type="range" min="50" max="500" step="5" value="100"></div>
  <div id="msg" role="status"></div>
  <h2>產生結果</h2><dl id="sum"></dl>
- <h2>匯出</h2><div class="btns"><button class="pri" id="xCad">另存 CAD 圖面</button><button class="pri" id="xDpdf">匯出圖面PDF</button><button class="pri" id="xQty">匯出材料數量Excel表</button><button class="pri" id="xPdf">匯出材料數量表PDF</button><button class="pri" id="xCalc">匯出風力地震力計算書PDF</button><button id="xPng">畫面 PNG</button></div><small class="sub" id="cadMsg" role="status">CAD 圖面含平面圖與四個剖面、標註及料號，存成 DXF，可用 AutoCAD 開啟再另存 DWG。</small><small class="sub">網頁版本：2026-12-22 17:31</small>
+ <h2>匯出</h2><div class="btns"><button class="pri" id="xCad">另存 CAD 圖面</button><button class="pri" id="xDpdf">匯出圖面PDF</button><button class="pri" id="xQty">匯出材料數量Excel表</button><button class="pri" id="xPdf">匯出材料數量表PDF</button><button class="pri" id="xCalc">匯出風力地震力計算書PDF</button><button id="xPng">畫面 PNG</button></div><small class="sub" id="cadMsg" role="status">CAD 圖面含平面圖與四個剖面、標註及料號，存成 DXF，可用 AutoCAD 開啟再另存 DWG。</small><small class="sub">網頁版本：2026-12-23 12:37</small>
  <div class="sub" id="qNow" hidden><span></span> <button type="button" id="qEdit">修改表頭資料</button></div>
  <h2>料表</h2><div class="f"><span class="lab">哲管規格</span><div class="seg"><label><input type="radio" name="pin" value="SL-36" checked><span>SL-36</span></label><label><input type="radio" name="pin" value="SL-45A"><span>SL-45A</span></label></div><small class="sub">哲管：每處主架連接處 1 只。爬梯鎖扣：每只爬梯 2 個。</small></div><table><thead><tr><th>料號</th><th>名稱</th><th>數量</th><th>總重 kg</th></tr></thead><tbody id="bom"></tbody></table>
  <div id="goneBox" hidden><h2 id="goneT"></h2><div id="gone"></div><button id="undoAll">全部復原</button></div>
@@ -73,6 +73,7 @@ main{position:relative;min-width:0;overflow:hidden}canvas{position:absolute;inse
 <div id="cSoilF"><label for="cSoil">地盤分類（地震）</label><select class="t" id="cSoil"><option value="3">第三類：軟弱（地震力最大）</option><option value="2">第二類：普通</option><option value="1">第一類：堅實</option></select></div>
 <div><label for="cIe">地震用途係數 I</label><select class="t" id="cIe"><option value="1">1.0：一般</option><option value="1.25">1.25：公眾使用</option><option value="1.5">1.5：重要、危險物品</option></select></div>
 <div class="w"><label for="cExtra">附加靜載重 kgf／層（沒有請填 0）</label><input class="t" id="cExtra" type="number" min="0" step="1" value="0" required></div>
+<div class="w"><label for="cLive">活載重 kgf/m²（所有樓層同時滿載）</label><input class="t" id="cLive" type="number" min="0" max="1000" step="10" value="200" required></div>
 <div class="w"><b>壁連座（自重無法穩定站立時採用）</b></div>
 <div><label for="cSide">靠牆面</label><select class="t" id="cSide"><option value="long">長邊靠牆</option><option value="short">短邊（1.5 m）靠牆</option></select></div>
 <div><label for="cGap">立柱中心到牆面距離 mm</label><input class="t" id="cGap" type="number" min="100" max="840" step="1" value="300" required></div>
@@ -898,7 +899,7 @@ const Kz = (z, t) => 2.774 * Math.pow(Math.max(z, 5) / t.zg, 2 * t.a);
 /* 表 2.15 方形桁架高塔（平邊構材）與註 (2) 圓斷面修正 */
 const cfTower = p => p < .025 ? 4 : p < .45 ? 4.1 - 5.2 * p : p < .7 ? 1.8 : 1.3 + .7 * p;
 const cRound = p => p < .3 ? .67 : p < .8 ? .67 * p + .47 : 1;
-const CF_STAIR = 2, CF_RAIL = 1.2, FITTING = .05;
+const CF_STAIR = 2, CF_RAIL = 1.2;
 /* 陣風反應因子：fn ≥ 1 Hz 取 1.88；fn < 1 Hz 依式 2.13～2.19，且不小於 1.88 */
 function gust(h, B, Lw, V, t) {
   const fn = 22.86 / h; if (fn >= 1) return { fn, G: 1.88, flex: false };
@@ -935,19 +936,19 @@ function areas(b, items, axis, edges) {
     else if (Ld.PARTS[i.code].group === 'stair' || Ld.PARTS[i.code].group === 'rail') { const s = silhouette(i.code, axis), a = inner[Ld.PARTS[i.code].group]; s.rows.forEach((A, r) => { if (A) { const z = i.z + s.z0 + (r + .5) * s.g; spread(a, edges, z, z, A); } }); }
     else throw Error('風力計算未支援 ' + i.code);
   }
-  faces.forEach(f => { f.net = f.seg.reduce((a, c) => a + c, 0); f.seg = f.seg.map(a => a * (1 + FITTING)); f.A = f.net * (1 + FITTING); f.by = Object.values(f.by).sort((a, c) => a.name < c.name ? -1 : 1); });
+  faces.forEach(f => { f.net = f.seg.reduce((a, c) => a + c, 0); f.A = f.net; f.by = Object.values(f.by).sort((a, c) => a.name < c.name ? -1 : 1); });
   return { faces, inner };
 }
 function wind(b, items, s) {
-  const t = TERRAIN[s.terrain], c = WIND_CASE[s.windCase], h = b.top / 1000, edges = [0, ...b.floorsZ.slice(1), b.top], q0 = .06 * s.Kzt * (c.I * c.r * s.V10) ** 2;
+  const t = TERRAIN[s.terrain], c = WIND_CASE[s.windCase], h = b.top / 1000, m = Math.ceil(b.top / 250), edges = Array.from({ length: m + 1 }, (_, i) => b.top * i / m), q0 = .06 * s.Kzt * (c.I * c.r * s.V10) ** 2, K = Kz(h, t), q = q0 * K;
   const dirs = [0, 1].map(axis => {
     const { faces, inner } = areas(b, items, axis, edges), k = faces[1].A > faces[0].A ? 1 : 0, f = faces[k], span = axis ? b.type.bx : Ld.BAY_Y, B = (span + 60.2) / 1000, Lw = ((axis ? Ld.BAY_Y : b.type.bx) + 60.2) / 1000;
     const phi = f.A / (B * h), C1 = cfTower(phi), C2 = cRound(phi), Cf = C1 * C2, g = gust(h, B, Lw, c.r * s.V10 * c.I, t);
-    const seg = f.seg.map((Af, i) => { const z1 = edges[i] / 1000, z2 = edges[i + 1] / 1000, z = (z1 + z2) / 2, K = Kz(z, t), q = q0 * K, As = inner.stair[i], Ar = inner.rail[i], CA = Cf * Af + CF_STAIR * As + CF_RAIL * Ar; return { z1, z2, z, K, q, Af, As, Ar, CA, F: q * g.G * CA }; });
-    const sum = p => seg.reduce((a, x) => a + p(x), 0);
-    return { axis, face: axis ? 'AB'[k] : '12'[k], B, Lw, faces, phi, C1, C2, Cf, g, seg, Af: f.A, As: sum(x => x.As), Ar: sum(x => x.Ar), F: sum(x => x.F), M: sum(x => x.F * x.z), arm: Lw - .0602, diag: 1 + .75 * phi };
+    /* 全高採頂部風速壓 q(h)，合力作用於 h/2 */
+    const sum = a => a.reduce((x, y) => x + y, 0), As = sum(inner.stair), Ar = sum(inner.rail), CA = Cf * f.A + CF_STAIR * As + CF_RAIL * Ar, F = q * g.G * CA, he = h / 2;
+    return { axis, face: axis ? 'AB'[k] : '12'[k], B, Lw, faces, phi, C1, C2, Cf, g, Af: f.A, As, Ar, CA, F, he, M: F * he, arm: Lw - .0602, diag: 1 + .75 * phi };
   });
-  return { t, c, h, q0, dirs };
+  return { t, c, h, q0, K, q, dirs };
 }
 
 /* ---------- 地震力 ---------- */
@@ -970,27 +971,23 @@ function baseShear({ sp, sg, T, R, I, ay, W }) {
   const Ra = 1 + (R - 1) / (sp.basin ? 2 : 1.5), one = p => { const S = SaD(T, p.SDS, p.T0), F = Fu(T, p.T0, Ra), x = S / F; return { S, F, x, m: modify(x) }; }, d = one(sp), e = one(sg), k = sp.basin ? 3.5 : 4.2;
   const C = I / (1.4 * ay) * d.m, Cs = I * e.F / (k * ay) * e.m; return { Ra, d, e, k, C, Cs, V: C * W, Vs: Cs * W };
 }
-function masses(b, items, pin, extra) {
-  const n = b.floorsZ.length - 1, w = Array(n).fill(0), rs = Q.rows(items, pin), by = {}; for (const i of items) by[i.code] = Q.weightOf(i.code);
-  const lv = z => { let i = 0; while (i < n - 1 && z > (b.floorsZ[i + 1] + b.floorsZ[i + 2]) / 2) i++; return i; };
-  for (const i of items) { const c = i.code, z = /^V6[01]/.test(c) ? i.z + (i.sz < 0 ? -1 : 1) * LEN(c) / 2 : /^D6/.test(c) ? i.z + +c.slice(4) * 50 : Ld.PARTS[c].group === 'stair' || Ld.PARTS[c].group === 'rail' ? i.z + Ld.FLOOR / 2 : i.z; 
-    if (/^V6[01]/.test(c)) { const z0 = i.sz < 0 ? i.z - LEN(c) : i.z, m = LEN(c) / 500; for (let k = 0; k < m; k++) w[lv(z0 + 250 + 500 * k)] += by[c] / m; } else w[lv(z)] += by[c]; }
-  const members = w.reduce((a, c) => a + c, 0), total = rs.reduce((a, r) => a + r.unit * r.qty, 0), fit = total - members;      // 鎖扣、哲管平均分配到各層
-  return { w: w.map(x => x + fit / n + extra), total: total + extra * n, self: total, fit };
-}
 function seismic(b, items, s) {
-  const h = b.top / 1000, T = .05 * Math.pow(h, .75), R = h < 10 ? 2 : 1.5, ay = 1.2, I = s.Ie, sp = spectrum(s), sg = spectrum(s, true), m = masses(b, items, s.pin, s.extra || 0), W = m.total;
-  const v = baseShear({ sp, sg, T, R, I, ay, W }), V = Math.max(v.V, v.Vs), Ft = T > .7 ? Math.min(.07 * T * V, .25 * V) : 0, z = b.floorsZ.slice(1).map(x => x / 1000), wh = m.w.map((w, i) => w * z[i]), S = wh.reduce((a, c) => a + c, 0) || 1, n = z.length;
-  const lv = z.map((zi, i) => ({ z: zi, w: m.w[i], wh: wh[i], F: (V - Ft) * wh[i] / S + (i === n - 1 ? Ft : 0) })); let acc = 0; for (let i = n - 1; i >= 0; i--) lv[i].V = acc += lv[i].F;
-  const kv = (sp.near ? .8 / 3 : .4 / 2) * sp.SDS * I / ay; return { h, T, R, ay, I, sp, sg, ...v, W, m, Vd: V, Ft, lv, M: lv.reduce((a, x) => a + x.F * x.z, 0), kv, Fv: kv * W };
+  const h = b.top / 1000, T = .05 * Math.pow(h, .75), R = h < 10 ? 2 : 1.5, ay = 1, I = s.Ie, sp = spectrum(s), sg = spectrum(s, true), W = Q.rows(items, s.pin).reduce((a, r) => a + r.unit * r.qty, 0) + (s.extra || 0) * (b.floorsZ.length - 1);
+  const v = baseShear({ sp, sg, T, R, I, ay, W }), V = Math.max(v.V, v.Vs), Ft = T > .7 ? Math.min(.07 * T * V, .25 * V) : 0, M = (V - Ft) * h * 2 / 3 + Ft * h;
+  const kv = (sp.near ? .8 / 3 : .4 / 2) * sp.SDS * I / ay; return { h, T, R, ay, I, sp, sg, ...v, W, Vd: V, Ft, M, he: M / V, kv, Fv: kv * W };
 }
 /* s：{ city, town, zone(0–3), r, faults, terrain, windCase, Kzt, soil, Ie, extra, pin } */
 function calc(b, items, s) {
   const t = D.SITES[s.city].find(x => x[0] === s.town), p = Object.assign({}, s, { Ss: t[1], S1: t[2], V10: t[3], faults: t[4] }), w = wind(b, items, p), e = seismic(b, items, p);
-  const stab = [...w.dirs.map(d => ({ name: d.axis ? '短向（1.5 m）風力' : `長向（${b.type.bx / 1000} m）風力`, V: d.F, M: d.M, arm: d.arm, Mr: e.W * d.arm / 2 })), ...[[b.type.bx / 1000, '長向'], [Ld.BAY_Y / 1000, '短向']].map(([a, n]) => ({ name: `${n}（${a} m）地震力`, V: e.Vd, M: e.M, arm: a, Mr: e.W * a / 2 }))];
-  stab.forEach(x => x.FS = x.Mr / x.M); return { site: p, wind: w, eq: e, stab };
+  /* 抗傾：式 2.2-4（0.7D ± 1.25W）、2.2-5（0.7D ± 0.8E，E 含向上垂直地震力） */
+  const { D: gD, W: gW, E: gE } = UPLIFT, stab = [...w.dirs.map(d => ({ name: d.axis ? '短向（1.5 m）風力' : `長向（${b.type.bx / 1000} m）風力`, kind: '風力', V: d.F, g: gW, M: gW * d.M, arm: d.arm, Mr: gD * e.W * d.arm / 2 })), ...[[b.type.bx / 1000, '長向'], [Ld.BAY_Y / 1000, '短向']].map(([a, n]) => ({ name: `${n}（${a} m）地震力`, kind: '地震力', V: e.Vd, g: gE, M: gE * e.M, arm: a, Mr: (gD * e.W - gE * e.Fv) * a / 2 }))];
+  stab.forEach(x => x.FS = x.Mr / x.M); return { site: p, wind: w, eq: e, stab, wind: w, eq: e, stab };
 }
-const API = { SITES: D.SITES, FAULTS: D.FAULTS, TERRAIN, WIND_CASE, CF_STAIR, CF_RAIL, FITTING, Kz, cfTower, cRound, gust, silhouette, areas, spectrum, SaD, Fu, modify, baseShear, calc };
+/* 全高線性分布的側力：合力 F、作用高度 he。回傳高度 z（m）處每 m 的力 */
+const linear = (F, he, h) => { const a = F / h * (4 - 6 * he / h), c = F / h * (12 * he / h - 6) / h; return z => a + c * z; };
+/* 鋼結構容許應力設計法規範 2.2 節；E 之 αy 取 1.0 */
+const COMBOS = [{ no: '2.2-1', t: 'D + L', D: 1, L: 1 }, { no: '2.2-2', t: 'D + 0.75(L ± 1.25W)', D: 1, L: .75, W: .9375 }, { no: '2.2-3', t: 'D + 0.75(L ± 0.8E)', D: 1, L: .75, E: .6 }, { no: '2.2-4', t: '0.7D ± 1.25W', D: .7, L: 0, W: 1.25 }, { no: '2.2-5', t: '0.7D ± 0.8E', D: .7, L: 0, E: .8 }], UPLIFT = { D: .7, W: 1.25, E: .8 };
+const API = { COMBOS, UPLIFT, linear, SITES: D.SITES, FAULTS: D.FAULTS, TERRAIN, WIND_CASE, CF_STAIR, CF_RAIL, Kz, cfTower, cRound, gust, silhouette, areas, spectrum, SaD, Fu, modify, baseShear, calc };
 if (node) module.exports = API; else root.LadderLoads = API;
 })(typeof window !== 'undefined' ? window : globalThis);
 
@@ -998,7 +995,8 @@ if (node) module.exports = API; else root.LadderLoads = API;
    每道：直拉壁連座 2m 支（垂直牆面，裝於近牆兩支立柱），斜拉壁連座 2m 支（與牆面夾 45°，由兩柱向外側張開） */
 (function (root) {
 'use strict';
-const PMIN = 8826, PAVG = 9807, G = 9.80665, FS_OT = 1.5, MU = .3, VMAX = 5.5, LMAX = 1200, C45 = Math.SQRT1_2;
+const Ld = typeof module !== 'undefined' ? require('./loads.js') : root.LadderLoads;
+const PMIN = 8826, PAVG = 9807, G = 9.80665, FS_OT = 1.2, VMAX = 5.5, LMAX = 1200, C45 = Math.SQRT1_2;
 /* 支承 zs（底部 z=0 另為鉸支承），集中力 loads=[[z,P]]，頂端可懸臂。回傳簡支與連續兩種反力 */
 function beam(zs, loads) {
   const s = [0, ...zs], n = s.length - 1, L = s.map((z, i) => i ? z - s[i - 1] : 0), top = loads.filter(l => l[0] > s[n]), Mn = -top.reduce((a, [z, P]) => a + P * (z - s[n]), 0), Vt = top.reduce((a, l) => a + l[1], 0), sp = i => loads.filter(l => l[0] <= s[i] && l[0] > (i === 1 ? -1 : s[i - 1]));
@@ -1009,27 +1007,91 @@ function beam(zs, loads) {
   return { simple: react(M0), cont: react(M1) };
 }
 const env = (zs, loads) => { const r = beam(zs, loads); return r.simple.map((v, i) => Math.max(Math.abs(v), Math.abs(r.cont[i]))); };
-/* o：{ side:'long'|'short', gap mm, fs, k:0 自動|1|2|3 } */
+/* o：{ side:'long'|'short', gap mm, fs, k:0 自動|1|2|3, test:(zs)=>爬梯承載力最大應力比 } */
 function design(b, r, o) {
   const z = b.floorsZ.slice(1).map(x => x / 1000), n = z.length, bx = b.type.bx / 1000, by = 1.5, long = o.side !== 'short', L = long ? bx : by, D = long ? by : bx, Pa = PMIN / G / o.fs, tor = Math.abs(D - L) / (2 * L);
-  const wn = r.wind.dirs[long ? 1 : 0], wp = r.wind.dirs[long ? 0 : 1], pts = d => d.seg.map(x => [x.z, x.F]), eq = r.eq.lv.map(x => [x.z, x.F]);
+  const wn = r.wind.dirs[long ? 1 : 0], wp = r.wind.dirs[long ? 0 : 1], h = r.eq.h, slice = (F, he) => { const q = Ld.linear(F, he, h), m = 300; return Array.from({ length: m }, (_, i) => { const x = (i + .5) * h / m; return [x, q(x) * h / m]; }); }, U = Ld.UPLIFT, pts = d => slice(U.W * d.F, d.he), eq = slice(U.E * r.eq.Vd, r.eq.he), Dw = U.D * r.eq.W, De = Dw - U.E * r.eq.Fv;
   const make = (k, m) => {
     const idx = []; for (let i = n - 1; i >= 0; i -= k) idx.unshift(i); const zs = idx.map(i => z[i]), En = env(zs, pts(wn)), Ep = env(zs, pts(wp)), Ee = env(zs, eq);
     const f = (Hn, Hp) => ({ Hn, Hp, N: Hn / (2 * m) + Hp * tor / m, S: Hp / (2 * m * C45) });
     const lv = zs.map((zi, j) => { const i = j + 1, dg = Math.max(En[i] * wn.diag, Ep[i] * wp.diag) * C45, cs = [['垂直牆面風力', f(En[i], 0)], ['平行牆面風力', f(0, Ep[i])], ['斜向風', f(dg, dg)], ['地震力', f(Ee[i], .3 * Ee[i])], ['地震力', f(.3 * Ee[i], Ee[i])]], pk = q => cs.reduce((a, c) => c[1][q] > a[1][q] ? c : a), N = pk('N'), S = pk('S'); return { z: zi, floor: idx[j] + 1, Wn: En[i], Wp: Ep[i], Wd: dg, E: Ee[i], N: N[1].N, Nc: N, S: S[1].S, Sc: S, ratio: Math.max(N[1].N, S[1].S) / Pa }; });
-    const capN = 2 * m * Pa, capP = m * Math.min(2 * C45 * Pa, tor ? Pa / tor : 1e9), sz = zs.reduce((a, c) => a + c, 0), W = r.eq.W;
-    const ot = [['垂直牆面風力', wn.M, D, capN], ['平行牆面風力', wp.M, L, capP], ['垂直牆面地震力', r.eq.M, D, capN], ['平行牆面地震力', r.eq.M, L, capP]].map(([name, M, arm, cap]) => { const Mr = W * arm / 2, Mt = cap * sz; return { name, M, Mr, cap, Mt, FS0: Mr / M, FS: (Mr + Mt) / M }; });
-    const base = [['風力', Math.max(En[0], Ep[0]), W], ['地震力', Ee[0], W - r.eq.Fv]].map(([name, H, N]) => ({ name, H, N, cap: MU * N, FS: MU * N / H }));
+    const capN = 2 * m * Pa, capP = m * Math.min(2 * C45 * Pa, tor ? Pa / tor : 1e9), sz = zs.reduce((a, c) => a + c, 0);
+    const ot = [['垂直牆面風力', U.W * wn.M, D, capN, Dw], ['平行牆面風力', U.W * wp.M, L, capP, Dw], ['垂直牆面地震力', U.E * r.eq.M, D, capN, De], ['平行牆面地震力', U.E * r.eq.M, L, capP, De]].map(([name, M, arm, cap, W]) => { const Mr = W * arm / 2, Mt = cap * sz; return { name, M, Mr, cap, Mt, FS0: Mr / M, FS: (Mr + Mt) / M }; });
+    const base = Math.max(En[0], Ep[0], Ee[0]);
     const gapMax = Math.max(zs[0], ...zs.map((v, i) => i ? v - zs[i - 1] : 0)), worst = Math.max(...lv.map(x => x.ratio));
     return { k, m, zs, lv, ot, base, spacing: gapMax, worst, okF: worst <= 1, okM: ot.every(x => x.FS >= FS_OT), okS: gapMax <= VMAX, capN, capP, sz };
   };
   const cand = []; for (const k of o.k ? [o.k] : [3, 2, 1]) for (const m of [1, 2, 3]) cand.push(make(k, m));
-  const good = cand.filter(c => c.okF && c.okM && c.okS), best = good.length ? good.reduce((a, c) => c.zs.length * c.m < a.zs.length * a.m ? c : a) : cand.reduce((a, c) => c.worst < a.worst ? c : a);
-  const len = o.gap, dl = o.gap / C45; return { ...best, ok: !!good.length, long, L, D, tor, Pa, fs: o.fs, gap: o.gap, len, dl, okL: dl <= LMAX, qty: best.zs.length * 2 * best.m, wn, wp, okB: best.base.every(x => x.FS >= FS_OT) };
+  const memo = {}, rc = c => o.test ? (memo[c.k] === undefined ? memo[c.k] = o.test(c.zs) : memo[c.k]) : 0, tieOk = cand.filter(c => c.okF && c.okM && c.okS), least = Math.max(1, Math.min(...tieOk.map(rc))), good = tieOk.filter(c => rc(c) <= least), best = good.length ? good.reduce((a, c) => c.zs.length * c.m < a.zs.length * a.m ? c : a) : cand.reduce((a, c) => c.worst < a.worst ? c : a);
+  const len = o.gap, dl = o.gap / C45; return { ...best, ok: !!good.length, long, L, D, tor, Pa, fs: o.fs, gap: o.gap, len, dl, okL: dl <= LMAX, qty: best.zs.length * 2 * best.m, wn, wp };
 }
 const need = r => r.stab.some(x => x.FS < FS_OT);
-const API = { PMIN, PAVG, G, FS_OT, MU, VMAX, LMAX, beam, env, design, need };
+const API = { PMIN, PAVG, G, FS_OT, VMAX, LMAX, beam, env, design, need };
 if (typeof module !== 'undefined') module.exports = API; else root.LadderTies = API;
+})(typeof window !== 'undefined' ? window : globalThis);
+
+/* 爬梯整體構架分析（檢核式：鋼結構容許應力設計法規範 2.2、4.4、6.3、7.4、8.2、8.3 節）
+   立柱連續，橫桿、斜桿兩端鉸接，底部鉸支，壁連座為水平支承。單位 kgf、cm（構件座標 mm）
+   立柱、調整座材質與尺寸取自 DTL.dwg */
+(function (root) {
+'use strict';
+const E = 2.04e6, tube = (D, t, Fy, name) => { const d = D - 2 * t, I = Math.PI / 64 * (D ** 4 - d ** 4) / 1e4, A = Math.PI / 4 * (D * D - d * d) / 100; return { D, t, Fy, name, A, I, S: I / (D / 20), r: Math.sqrt(I / A) }; };
+/* STK 500：Fy 355 N/mm²；STK 400：235 N/mm²。調整座牙深未標示，外徑扣除 4 mm 計 */
+const POST = tube(60.2, 3.2, 3620, 'STK 500'), JACK = tube(44.2, 3, 2396, 'STK 400'), BAR = tube(48.2, 2.5, 2396, 'STK 400');
+const Cc = Fy => Math.sqrt(2 * Math.PI ** 2 * E / Fy);
+const Fa = (l, Fy) => { const c = Cc(Fy), k = l / c; return l <= c ? (1 - k * k / 2) * Fy / (5 / 3 + 3 * k / 8 - k ** 3 / 8) : 12 * Math.PI ** 2 * E / (23 * l * l); }, Fe = l => 12 * Math.PI ** 2 * E / (23 * l * l);
+/* 建立一個剖面的平面構架；壓力 P 作用於最高平台以下全長（保守），以上為 0。axis 0：沿 x 的面（y＝pos）；1：沿 y 的面（x＝pos）。sup：水平支承高度 mm */
+function face(b, items, axis, pos, sup) {
+  const top = b.floorsZ[b.floorsZ.length - 1], B = axis ? 1500 : b.type.bx, bars = items.filter(i => /^[HD]6/.test(i.code) && (Math.abs(i.rot % 180) === 90) === !!axis && (axis ? i.x : i.y) === pos).map(i => { const s = (axis ? i.y : i.x) > 0 ? 1 : 0; return i.code[0] === 'H' ? [0, i.z, 1, i.z] : [s, i.z, 1 - s, i.z + +i.code.slice(4) * 100]; }).filter(q => q[3] <= b.top);
+  const Z = [...new Set([0, b.opt.ext, top, ...b.floorsZ, ...bars.flatMap(q => [q[1], q[3]])])].sort((a, c) => a - c), zs = []; Z.forEach((z, i) => { if (i) { const d = z - Z[i - 1], m = Math.ceil(d / 260); for (let k = 1; k < m; k++) zs.push(Z[i - 1] + d * k / m); } zs.push(z); });
+  const at = new Map(zs.map((z, i) => [z, i])), n = zs.length * 6, dof = (s, k) => 6 * k + 3 * s, bw = 6 * (Math.max(1, ...bars.map(q => Math.abs(at.get(q[1]) - at.get(q[3])))) + 1);
+  const mk = () => new Float64Array(n * (bw + 1)), K = mk(), G = mk(), add = (M, ix, m) => ix.forEach((p, i) => ix.forEach((q, j) => { if (q >= p) M[p * (bw + 1) + q - p] += m[i][j]; }));
+  const el = []; for (let k = 1; k < zs.length; k++) for (const s of [0, 1]) { const c = zs[k] <= b.opt.ext ? JACK : POST, l = (zs[k] - zs[k - 1]) / 10, e = E * c.I / l ** 3, a = dof(s, k - 1), d = dof(s, k), ix = [a, a + 2, d, d + 2], ke = [[12, 6 * l, -12, 6 * l], [6 * l, 4 * l * l, -6 * l, 2 * l * l], [-12, -6 * l, 12, -6 * l], [6 * l, 2 * l * l, -6 * l, 4 * l * l]].map(r => r.map(v => v * e)), kg = [[36, 3 * l, -36, 3 * l], [3 * l, 4 * l * l, -3 * l, -l * l], [-36, -3 * l, 36, -3 * l], [3 * l, -l * l, -3 * l, 4 * l * l]].map(r => r.map(v => zs[k] <= top + 1e-6 ? v / (30 * l) : 0)), t = E * c.A / l; add(K, ix, ke); add(G, ix, kg); add(K, [a + 1, d + 1], [[t, -t], [-t, t]]); el.push({ c, ix, ke, kg, t, z: zs[k - 1], s, a }); }
+  for (const [s1, z1, s2, z2] of bars) { const dx = (s2 - s1) * B / 10, dz = (z2 - z1) / 10, l = Math.hypot(dx, dz), c = dx / l, s = dz / l, t = E * BAR.A / l, p = dof(s1, at.get(z1)), q = dof(s2, at.get(z2)); add(K, [p, p + 1, q, q + 1], [[c * c, c * s, -c * c, -c * s], [c * s, s * s, -c * s, -s * s], [-c * c, -c * s, c * c, c * s], [-c * s, -s * s, c * s, s * s]].map(r => r.map(v => v * t))); }
+  const fix = [0, 3]; for (const z of sup) { const k = at.get(z); fix.push(dof(0, k)); } for (const i of fix) K[i * (bw + 1)] += 1e12;
+  /* LDLT 帶狀分解；回傳負主元數 */
+  const factor = (P, rel) => { const M = K.map((v, i) => v - P * G[i]), w = bw + 1; for (const s of [0, 1]) if (s !== rel) M[(3 * s + 1) * w] += 1e12; let neg = 0; for (let i = 0; i < n; i++) { const d = M[i * w]; if (d <= 0) neg++; for (let r = 1; r <= bw && i + r < n; r++) { const f = M[i * w + r] / d; if (f) for (let j = r; j <= bw && i + j < n; j++) M[(i + r) * w + j - r] -= f * M[i * w + j]; } } return { M, neg }; };
+  const pcr = () => { if (factor(1).neg) return 0; let lo = 0, hi = 1e5; for (let k = 0; k < 20; k++) { const c = (lo + hi) / 2; factor(c).neg ? hi = c : lo = c; } return lo; };
+  /* 線性分布側力 q(z)（合力 H；最高平台以上的側力集中於最高平台）於壓力 P 下的二次內力；P 取 0 為一次分析；rel：底座離地（不受拉）的立柱 */
+  const solve = (H, q, P, rel) => {
+    const F = new Float64Array(n), w = bw + 1, hT = b.top; let sum = 0; const tr = zs.map((z, k) => { const lo = k ? (z + zs[k - 1]) / 2 : 0, hi = k < zs.length - 1 ? (z + zs[k + 1]) / 2 : hT, v = q((lo + hi) / 2) * (hi - lo); sum += v; return v; }); tr.forEach((v, k) => { F[dof(0, k)] += H * v / sum / 2; F[dof(1, k)] += H * v / sum / 2; });
+    const { M, neg } = factor(P, rel); if (neg) return null; const x = F; for (let i = 0; i < n; i++) for (let r = 1; r <= bw && i + r < n; r++) x[i + r] -= M[i * w + r] / M[i * w] * x[i]; for (let i = n - 1; i >= 0; i--) { x[i] /= M[i * w]; for (let r = 1; r <= bw && i + r < n; r++) x[i] -= M[i * w + r] / M[i * w] * x[i + r]; }
+    return el.map((e, i) => { const u = e.ix.map(i => x[i]), m = r => Math.abs(e.ke[r].reduce((a, v, j) => a + (v - P * e.kg[r][j]) * u[j], 0)); return { i, k: e.c === JACK ? 'jack' : 'post', z: e.z, M: Math.max(m(1), m(3)), N: Math.abs(e.t * (x[e.a + 1] - x[e.a + 7])) }; });
+  };
+  return { axis, pos, B, pcr, solve };
+}
+/* 容許承載力檢核。r：LadderLoads.calc 結果；sup：壁連座高度 m；live：每層活載重 kgf */
+function check(b, items, r, sup, live) {
+  const { linear, COMBOS } = typeof module !== 'undefined' ? require('./loads.js') : root.LadderLoads, n = b.floorsZ.length - 1, h = r.eq.h, W = r.eq.W, L = live * n, [wx, wy] = r.wind.dirs, e = r.eq, s = sup.map(z => Math.round(z * 1000));
+  const faces = [[0, 0], [0, 1500], [1, 0], [1, b.type.bx]].map(([a, p]) => { const f = face(b, items, a, p, s), Pcr = f.pcr(), KL = Pcr ? Math.PI * Math.sqrt(E * POST.I / Pcr) : Infinity, lam = KL / POST.r; return { ...f, Pcr, KL, lam, Fa: Pcr ? Fa(lam, POST.Fy) : 0 }; });
+  const w = faces.reduce((a, f) => f.Fa < a.Fa ? f : a), stable = w.Pcr > 0, lj = 2 * b.opt.ext / 10 / JACK.r, Fj = Fa(lj, JACK.Fy), mem = { post: { c: POST, lam: w.lam, Fa: w.Fa }, jack: { c: JACK, lam: lj, Fa: Fj } };
+  const Pp = w.Fa * POST.A, Pj = Fj * JACK.A, Pa = Math.min(Pp, Pj);
+  /* 側力採一次分析，二次效應由式 8.2-1 的放大係數計入；每一桿段取同方向兩個剖面的大值 */
+  const lat = (axis, he, rel) => { const q = linear(1, he, h), u = faces.filter(f => f.axis === axis).flatMap(f => (rel ? [0, 1] : [undefined]).map(s => f.solve(1, z => q(z / 1000), 1e-6, s))); return u.every(Boolean) ? u.flat() : null; };
+  const pair = (a, c, rel) => { if (!stable) return null; const u = [lat(0, a, rel), lat(1, c, rel)]; return u[0] && u[1] ? u : null; }, uw = pair(wx.he, wy.he), ue = pair(e.he, e.he), uwr = pair(wx.he, wy.he, 1), uer = pair(e.he, e.he, 1);
+  const peak = (o, p) => { let N = 0, M = 0; for (const x of o) if (x.k === p.k && Math.abs(x.z - p.z) < 260) { N = Math.max(N, x.N); M = Math.max(M, x.M); } return { N, M }; };
+  const pts = stable ? [...new Map([...uw[0], ...uw[1]].map(x => [x.k + x.z.toFixed(1), x])).values()] : [], pk = o => o && pts.map(p => o.map(q => peak(q, p))), Wp = pk(uw), Ep = pk(ue), Wr = pk(uwr), Er = pk(uer), foot = pts.findIndex(p => p.z === 0), Cm = 1;
+  /* 式 8.2-1～8.2-3（壓力）、8.3-1（拉力） */
+  const press = (m, N, M) => { const fa = Math.max(0, N) / m.c.A, fb = M / m.c.S, Fb = .66 * m.c.Fy, a = fa / m.Fa, Fx = Fe(m.lam); return a <= .15 ? { fa, fb, Fb, ratio: a + fb / Fb, eq: '8.2-3' } : fa >= Fx ? { fa, fb, Fb, ratio: Infinity, eq: '8.2-1' } : (() => { const r1 = a + Cm * fb / ((1 - fa / Fx) * Fb), r2 = fa / (.6 * m.c.Fy) + fb / Fb; return { fa, fb, Fb, ratio: Math.max(r1, r2), eq: r1 >= r2 ? '8.2-1' : '8.2-2' }; })(); };
+  const pull = (m, T, M) => { const fa = T / m.c.A, fb = M / m.c.S, Fb = .66 * m.c.Fy; return { fa, fb, Fb, ratio: fa / (.6 * m.c.Fy) + fb / Fb, eq: '8.3-1' }; };
+  const dg = Math.max(wx.F * wx.diag, wy.F * wy.diag) * Math.SQRT1_2, WD = [['長向', wx.F, 0], ['短向', 0, wy.F], ['斜向', dg, dg]], ED = [['長向', e.Vd, .3 * e.Vd], ['短向', .3 * e.Vd, e.Vd]];
+  let lifted = false, base = 0, up = 0, tens = 0; const all = [];
+  for (const c of COMBOS) {
+    const g = c.W || c.E || 0, best = {}, put = (k, o) => { if (!best[k] || o.ratio > best[k].ratio) best[k] = { no: c.no, name: c.t, k, ...o }; }, V = c.E ? g * e.Fv : 0;
+    if (!stable) { all.push({ no: c.no, name: c.t, k: 'post', ratio: Infinity }); continue; }
+    for (const [dir, Fx, Fy] of g ? (c.W ? WD : ED) : [['', 0, 0]]) {
+      /* 底座出現上拔時，改用底座離地的分析；離地後構架不穩定者，底座須錨固 */
+      const fix = c.W ? Wp : Ep, free = c.W ? Wr : Er, lift = g ? g * (Fx * fix[foot][0].N + Fy * fix[foot][1].N) - (c.D * W - V) / 4 : 0, rel = lift > 0 && free; if (lift > 0) { if (rel) lifted = true; else up = Math.max(up, lift); }
+      pts.forEach((p, i) => { const sh = 1 - p.z / 1000 / h, m = mem[p.k], z = p.z / 1000, u = (rel ? free : fix)[i], Nl = g * (Fx * u[0].N + Fy * u[1].N), M = g * Math.hypot(Fx * u[0].M, Fy * u[1].M), add = rel ? (c.D * W - V) / 4 * sh : 0, N = (c.D * W + c.L * L + V) / 4 * sh + Nl + add, T = Nl - (c.D * W - V) / 4 * sh + add;
+        put(p.k, { dir, z, N, M, Fa: m.Fa, ...press(m, N, M) }); if (p.k === 'jack') { base = Math.max(base, N); return; } if (T > 0) { put(p.k, { dir, z, N: -T, M, Fa: .6 * m.c.Fy, ...pull(m, T, M) }); tens = Math.max(tens, T); } });
+    }
+    all.push(best.post, best.jack);
+  }
+  const worst = all.reduce((a, x) => x.ratio > a.ratio ? x : a), cap = 4 * Pa;
+  return { faces, w, stable, mem, Pp, Pj, Pa, cap, W, L, live, n, demand: W + L, spare: (cap - W) / n, all, worst, base, up, lifted, tens, slim: w.lam <= 200, ok: stable && w.lam <= 200 && worst.ratio <= 1 && cap >= W + L };
+}
+const API = { check, E, POST, JACK, BAR, Cc, Fa, Fe, face };
+if (typeof module !== 'undefined') module.exports = API; else root.LadderFrame = API;
 })(typeof window !== 'undefined' ? window : globalThis);
 
 /* 風力與地震力計算書（A4 直式多頁 PDF；頁面以 200 dpi 影像輸出，中文不受對方電腦字型影響） */
@@ -1050,7 +1112,7 @@ function layout(g, logo, info) {
   /* 斷行：中文逐字、英數與標記整段 */
   const wrap = (s, z, w, b) => { const tk = String(s).match(/[\x21-\x7e\u0370-\u03ff×·≤≥∅√Σ]*[_^]\{[^}]*\}[\x21-\x7e\u0370-\u03ff×·≤≥]*|[\x21-\x7e\u0370-\u03ff×·≤≥√Σ]+| |[^\x20-\x7e]/g) || [''], out = []; let l = ''; for (const t of tk) { if (l && widthOf(l + t, z, b) > w && !/^[，。、；：）」]$/.test(t)) { out.push(l); l = t === ' ' ? '' : t; } else l += t; } out.push(l); return out; };
   const h1 = (s, h = 100) => { need(h); y += 10; text(s, MX, y + 8, 13, { b: 1 }); y += 18; line(MX, y, MX + CW, y, .9); y += 8; };
-  const h2 = s => { need(44); y += 5; text(s, MX, y + 7, 11.5, { b: 1 }); y += 19; };
+  const h2 = (s, h = 60) => { need(h); y += 5; text(s, MX, y + 7, 11.5, { b: 1 }); y += 19; };
   const p = (s, o = {}) => { const z = o.z || 10.5, ind = o.ind || 0; for (const l of wrap(s, z, CW - ind)) { need(16); text(l, MX + ind, y + 7, z); y += z * 1.5; } y += o.gap === undefined ? 2 : o.gap; };
   const eq = (s, ref) => { const ls = wrap(s, 10.5, CW - 110); need(ls.length * 16.5); ls.forEach((l, i) => { text(l, MX + (i ? 34 : 20), y + 7.5, 10.5); if (!i && ref) text(ref, MX + CW, y + 7.5, 9, { a: 'right', c: '#444' }); y += 16.5; }); };
   /* cols：[標題, 寬比例, 對齊] */
@@ -1070,54 +1132,58 @@ function layout(g, logo, info) {
     g.drawImage(logo, MX, 34, 40, 38); put({ s: '實固股份有限公司', x: MX + 50, y: 44, z: 13, b: 1 }); put({ s: '風力與地震力計算書', x: MX + 50, y: 62, z: 11 });
     put({ s: info.project || '', x: PW - MX, y: 46, z: 9.5, a: 'right' }); put({ s: `第 ${i + 1} 頁／共 ${pages.length} 頁`, x: PW - MX, y: 62, z: 9.5, a: 'right' });
     g.lineWidth = 1.1; g.beginPath(); g.moveTo(MX, 78); g.lineTo(PW - MX, 78); g.stroke();
-    put({ s: '本計算書未含爬梯構件強度、錨定、結構體、基礎與施工載重檢核；使用前應由專業技師複核。', x: PW / 2, y: 810, z: 8.5, a: 'center', c: '#333' });
+    put({ s: '本計算書未含接頭、梯段、錨定、結構體與基礎檢核；使用前應由專業技師複核。', x: PW / 2, y: 810, z: 8.5, a: 'center', c: '#333' });
     for (const o of pages[i]) if (o.line) { g.strokeStyle = o.c || '#000'; g.lineWidth = o.w; g.beginPath(); g.moveTo(o.line[0], o.line[1]); g.lineTo(o.line[2], o.line[3]); g.stroke(); } else put(o);
   };
   return { h1, h2, p, eq, table, kv, draw, pages, paint, gap: v => { y += v; } };
 }
-function compose(d, b, r, info) {
+function compose(d, b, items, r, info) {
   const s = r.site, w = r.wind, e = r.eq, sp = e.sp, bx = b.type.bx / 1000, dt = info.date || new Date(), C = w.c, terr = { A: '大城市市中心', B: '市郊、小市鎮', C: '平坦開闊、海岸' }[s.terrain], V = C.I * C.r * s.V10, n = b.floorsZ.length - 1;
-  const zone = s.zone ? `臺北${'一二三'[s.zone - 1]}區` : '', big = [...r.stab].sort((a, c) => a.FS - c.FS)[0], [wx, wy] = w.dirs, X = root.LadderTies, tie = s.tie && X.need(r) ? X.design(b, r, s.tie) : null, nm = q => q.axis ? '短向（1.5 m）' : `長向（${bx} m）`;
+  const zone = s.zone ? `臺北${'一二三'[s.zone - 1]}區` : '', big = [...r.stab].sort((a, c) => a.FS - c.FS)[0], [wx, wy] = w.dirs, X = root.LadderTies, Fr = root.LadderFrame, live = s.live * bx * 1.5, tie = s.tie && X.need(r) ? X.design(b, r, { ...s.tie, test: zs => Fr.check(b, items, r, zs, live).worst.ratio }) : null, cp = Fr.check(b, items, r, tie ? tie.zs : [], live), fk = x => isFinite(x) ? f(x) : '不穩定', nm = q => q.axis ? '短向（1.5 m）' : `長向（${bx} m）`;
   d.h1('一、計算結果');
-  d.table([['作用力', 3.4, 'left'], ['底部總橫力 kgf', 2, 'right'], ['對底面傾倒力矩 kgf·m', 2.4, 'right'], ['自重抗傾力矩 kgf·m', 2.3, 'right'], ['抗傾比', 1.1, 'right']], r.stab.map(x => [x.name, f0(x.V), f0(x.M), f0(x.Mr), f(x.FS)]));
+  d.table([['作用力', 2.8, 'left'], ['底部總橫力 kgf', 1.9, 'right'], ['載重組合', 2, 'center'], ['傾倒力矩 kgf·m', 2, 'right'], ['抗傾力矩 kgf·m', 2, 'right'], ['抗傾比', 1, 'right']], r.stab.map(x => [x.name, f0(x.V), x.kind === '風力' ? '0.7D ± 1.25W' : '0.7D ± 0.8E', f0(x.M), f0(x.Mr), f(x.FS)])); d.p(`底部總橫力未乘載重係數；傾倒、抗傾力矩已乘係數，抗傾比不小於 ${f(X.FS_OT, 1)} 即為穩定。`, { z: 9.5 });
   if (!X.need(r)) d.p(`抗傾比均不小於 ${f(X.FS_OT, 1)}，爬梯可由自重維持穩定。最不利情況為${big.name}，抗傾比 ${f(big.FS)}。`);
-  else d.p(`最不利情況為${big.name}，抗傾比 ${f(big.FS)}，小於 ${f(X.FS_OT, 1)}，${big.FS < 1 ? '爬梯無法靠自重獨立站立' : '自重抗傾的餘裕不足'}，必須以壁連座與結構體連接。`);
+  else d.p(`最不利情況為${big.name}，抗傾比 ${f(big.FS)}，小於 ${f(X.FS_OT, 1)}，爬梯無法靠自重獨立站立，必須以壁連座與結構體連接。`);
   if (tie) {
     d.table([['壁連座補強檢核', 3.2, 'left'], ['計算值', 2.2, 'right'], ['規定值', 2.2, 'right'], ['判定', 1, 'center']], [
-      ['補強後最小抗傾比', f(Math.min(...tie.ot.map(x => x.FS))), `≥ ${f(X.FS_OT)}`, tie.okM ? 'OK' : 'NG'], ['單支壁連座最大軸力 kgf', f0(tie.worst * tie.Pa), `≤ ${f0(tie.Pa)}`, tie.okF ? 'OK' : 'NG'], ['壁連座最大垂直間距 m', f(tie.spacing), `≤ ${f(X.VMAX)}`, tie.okS ? 'OK' : 'NG'], ['底部滑動安全比', f(Math.min(...tie.base.map(x => x.FS))), `≥ ${f(X.FS_OT)}`, tie.okB ? 'OK' : 'NG']]);
+      ['補強後最小抗傾比（0.7D 組合）', f(Math.min(...tie.ot.map(x => x.FS))), `≥ ${f(X.FS_OT)}`, tie.okM ? 'OK' : 'NG'], ['單支壁連座最大軸力 kgf', f0(tie.worst * tie.Pa), `≤ ${f0(tie.Pa)}`, tie.okF ? 'OK' : 'NG'], ['壁連座最大垂直間距 m', f(tie.spacing), `≤ ${f(X.VMAX)}`, tie.okS ? 'OK' : 'NG']]);
     d.p(tie.ok ? `壁連座配置：${tie.zs.length} 道，${tie.long ? '長邊' : '短邊'}靠牆，每道直拉 ${2 * tie.m} 支、斜拉 ${2 * tie.m} 支，合計 ${2 * tie.qty} 支。詳見第五章。` : '依所選條件，壁連座強度或抗傾檢核仍不足。應縮小垂直間距、改用經試驗證明強度較高的連接構件，或改變支撐方式。');
-    if (!tie.okB) d.p(`底部摩擦力不足以抵抗滑動，第一道壁連座以下的底座應另行固定，固定力至少 ${f0(Math.max(...tie.base.map(x => x.H)))} kgf。`);
   }
+  d.table([['爬梯容許承載力檢核', 3.2, 'left'], ['計算值', 2.2, 'right'], ['容許值', 2.2, 'right'], ['判定', 1, 'center']], [['總垂直載重 D + L，kgf', f0(cp.demand), `≤ ${f0(cp.cap)}`, cp.demand <= cp.cap ? 'OK' : 'NG'], ['每層活載重（D + L）kgf', f0(live), `≤ ${f0(Math.max(0, cp.spare))}`, live <= cp.spare ? 'OK' : 'NG'], [`最大應力比（${cp.worst.name}${cp.worst.dir ? '，' + cp.worst.dir : ''}）`, fk(cp.worst.ratio), '≤ 1.00', cp.worst.ratio <= 1 ? 'OK' : 'NG'], ['立柱長細比 KL / r', cp.stable ? f(cp.w.lam, 1) : '不穩定', '≤ 200', cp.slim ? 'OK' : 'NG']]);
+  d.p(cp.ok ? `爬梯承載力足夠，詳見第${tie ? '六' : '五'}章。${cp.up > 0 ? `底座須錨固，抗拔力至少 ${f0(cp.up)} kgf。` : ''}` : !cp.stable ? '模型中的構件不足以形成穩定構架，應補回橫桿、斜桿。' : !cp.slim ? '立柱長細比超過 200，應補足斜桿、橫桿或加密壁連座。' : '爬梯承載力不足，應降低活載重、加密壁連座或加強構架。');
   const mx = Math.max(...r.stab.map(x => x.V)); d.p(`水平力由${r.stab.find(x => x.V === mx).name}控制，底部總橫力 ${f0(mx)} kgf。風力與地震力不同時作用。`);
   d.h1('二、設計條件');
   d.kv([
     ['工程名稱', info.project || '—', `客戶：${info.client || '—'}`], ['計算日期', [dt.getFullYear(), dt.getMonth() + 1, dt.getDate()].join('/'), `製表：${info.author || '—'}`],
     ['爬梯型式', `${b.type.name}，${n} 層，${b.opt.collar ? '有' : '無'}標準基座`, b.opt.full ? '橫桿滿拉' : '橫桿依圖面配置'], ['高度', `最高平台 ${f(b.landing / 1000)} m，主架頂 h = ${f(w.h)} m`, '模型'],
-    ['靜載重 W', `${f(e.W, 1)} kgf`, s.extra ? `含附加靜載重每層 ${f0(s.extra)} kgf` : '重量表，含鎖扣、哲管'], ['工址', s.city + s.town + (zone ? `（${zone}）` : ''), s.loc ? '依工址座標判定' : '使用者指定'], ...(s.loc ? [['工址位置', s.loc.addr, `北緯 ${s.loc.lat.toFixed(5)}，東經 ${s.loc.lon.toFixed(5)}`]] : []),
+    ['靜載重 W', `${f(e.W, 1)} kgf`, s.extra ? `含附加靜載重每層 ${f0(s.extra)} kgf` : '重量表，含鎖扣、哲管'], ['活載重 L', `${f0(s.live)} kgf/m^{2}，每層 ${f0(live)} kgf，全部樓層同時滿載`, '使用者指定'], ['工址', s.city + s.town + (zone ? `（${zone}）` : ''), s.loc ? '依工址座標判定' : '使用者指定'], ...(s.loc ? [['工址位置', s.loc.addr, `北緯 ${s.loc.lat.toFixed(5)}，東經 ${s.loc.lon.toFixed(5)}`]] : []),
     ['基本設計風速 V_{10}(C)', `${s.V10} m/s`, '耐風規範 2.4 節'], ['地況', `${s.terrain}（${terr}）`, '耐風規範 2.3 節'], ['用途係數與回歸期', C.name, s.windCase === 'temp' ? '耐風規範 2.5 節' : s.windCase === 'y10' ? '耐風規範 6.2 節' : '耐風規範 2.4、2.5 節'], ['地形係數 K_{zt}', f(s.Kzt), s.Kzt === 1 ? '平坦地形' : '使用者指定'],
     ['地盤分類', s.zone ? '臺北盆地，不另分類' : `第${'一二三'[s.soil - 1]}類地盤`, '耐震規範 2.5 節'], ['地震用途係數 I', f(s.Ie), '耐震規範 2.8 節'],
     ['鄰近活動斷層', s.faults.length ? `${sp.near ? `最短距離 ${s.r} km` : '距離 14 km 以上'}` : '本鄉鎮市區不須考慮', '耐震規範表 2-3-1、2-3-2'],
   ]);
   if (s.faults.length) d.p('對應斷層：' + s.faults.map(k => root.LadderLoads.FAULTS[k][0]).join('；') + '。' + (s.rs ? '' : '距離為使用者自行填寫。'), { z: 9.5 }); if (s.rs) d.p('工址到各斷層地表跡線的最短水平距離：' + s.faults.map((k, i) => `${root.FaultLines.dist(k, s.loc.lon, s.loc.lat)[1]} ${f(s.rs[i])} km`).join('；') + '。由工址座標自動計算，斷層位置採經濟部地質調查及礦業管理中心公開資料（地質雲）。', { z: 9.5 });
-  d.p('設計依據：(1) 建築物耐風設計規範及解說（104 年）；(2) 建築物耐震設計規範及解說（113 年）' + (tie ? '；(3) CNS 4750 鋼管施工架（103 年）；(4) 營造安全衛生設施標準（勞動部，民國 115 年 6 月 30 日修正）。' : '。'), { z: 9.5 });
+  d.p('設計依據：(1) 建築物耐風設計規範及解說（104 年）；(2) 建築物耐震設計規範及解說（113 年）' + '；(3) 鋼結構容許應力設計法規範及解說' + (tie ? '；(4) CNS 4750 鋼管施工架（103 年）；(5) 營造安全衛生設施標準（勞動部，民國 115 年 6 月 30 日修正）。' : '。'), { z: 9.5 });
+  d.table([['式', 1], ['載重組合', 2.6, 'left'], ['D', .9, 'right'], ['L', .9, 'right'], ['W', 1, 'right'], ['E', .9, 'right'], ['本計算書用途', 3.4, 'left']], root.LadderLoads.COMBOS.map(c => [c.no, c.t, f(c.D), f(c.L), c.W ? '±' + f(c.W, 4) : '—', c.E ? '±' + f(c.E) : '—', c.L ? '承載力' : '承載力、壁連座、抗傾']), { cap: '載重組合（鋼結構容許應力設計法規範 2.2 節）：' });
+  d.p('D 為靜載重，L 為活載重，W 為風力，E 為地震力（α_{y} 取 1.0）。風力與地震力不同時考慮。', { z: 9.5 });
   d.h1('三、風力計算');
+  d.p('爬梯視為一個整體，不分層計算：全高採頂部的設計風速壓 q(h)，結果偏保守。');
   d.h2('3.1 設計風速壓');
-  d.eq(`q(z) = 0.06 K(z) K_{zt} [I V_{10}(C)]^{2}`, '式 2.6'); d.eq(C.r === 1 ? `I V_{10}(C) = ${f(C.I, 1)} × ${s.V10} = ${f(V)} m/s` : `V = ${C.r} × ${s.V10} = ${f(V)} m/s（10 年回歸期，I = 1.0）`, C.r === 1 ? '' : '6.2 節解說');
-  d.eq(`K(z) = 2.774 (z / z_{g})^{2α}，z ≤ 5 m 時取 z = 5 m；地況 ${s.terrain}：α = ${w.t.a}，z_{g} = ${w.t.zg} m`, '式 2.7、表 2.2'); d.eq(`q(z) = 0.06 × ${f(s.Kzt)} × ${f(V)}^{2} × K(z) = ${f(w.q0)} K(z) kgf/m^{2}`);
+  d.eq(`q(h) = 0.06 K(h) K_{zt} [I V_{10}(C)]^{2}`, '式 2.6'); d.eq(C.r === 1 ? `I V_{10}(C) = ${f(C.I, 1)} × ${s.V10} = ${f(V)} m/s` : `V = ${C.r} × ${s.V10} = ${f(V)} m/s（10 年回歸期，I = 1.0）`, C.r === 1 ? '' : '6.2 節解說');
+  d.eq(`K(h) = 2.774 (h / z_{g})^{2α}；地況 ${s.terrain}：α = ${w.t.a}，z_{g} = ${w.t.zg} m`, '式 2.7、表 2.2'); d.eq(`K(h) = 2.774 × (${f(Math.max(w.h, 5))} / ${w.t.zg})^{${f(2 * w.t.a)}} = ${f(w.K, 3)}${w.h < 5 ? '（h 未達 5 m，以 5 m 計）' : ''}`); d.eq(`q(h) = 0.06 × ${f(w.K, 3)} × ${f(s.Kzt)} × ${f(V)}^{2} = ${f(w.q, 1)} kgf/m^{2}`);
   d.h2('3.2 陣風反應因子');
   const g = wx.g, g2 = wy.g; d.eq(`f_{n} = 22.86 / h = 22.86 / ${f(w.h)} = ${f(g.fn)} Hz`, '2.7 節解說');
   if (!g.flex) d.p('f_{n} ≥ 1 Hz，屬普通建築物，取 G = 1.88。', { ind: 20 });
   else { d.p('f_{n} < 1 Hz，屬柔性建築物，依式 2.13～2.19 計算 G_{f}，且不小於 1.88；鋼構造阻尼比 β = 0.01。', { ind: 20 }); d.eq(`z = max(0.6h, z_{min}) = ${f(g.z)} m，I_{z} = ${f(g.Iz, 3)}，L_{z} = ${f(g.Lz, 1)} m，V_{z} = ${f(g.Vz)} m/s，g_{R} = ${f(g.gR)}`); d.eq(`風沿長向：Q = ${f(g.Q, 3)}，R = ${f(g.R, 3)}，G_{f} = ${f(g.Gf, 3)}`, '式 2.13'); d.eq(`風沿短向：Q = ${f(g2.Q, 3)}，R = ${f(g2.R, 3)}，G_{f} = ${f(g2.Gf, 3)}`, '式 2.13'); d.p('f_{n} 以獨立站立的經驗式估算；設置壁連座後振動會減小，此處未折減。', { ind: 20, z: 9.5 }); }
   d.h2('3.3 風力係數');
-  d.p('架體視為方形桁架高塔，依表 2.15 計算，前後兩面的風力已含於 C_{f}，受風面積只取迎風面。構件為圓管，依註 (2) 乘上係數 C。圓盤、插銷等接頭以架體面積加 5% 計。平面為矩形，兩個方向分別以實際迎風面計算。');
+  d.p('架體視為方形桁架高塔，依表 2.15 計算，前後兩面的風力已含於 C_{f}，受風面積只取迎風面。構件為圓管，依註 (2) 乘上係數 C。圓盤、插銷等接頭附件的面積不計。平面為矩形，兩個方向分別以實際迎風面計算。');
   for (const q of w.dirs) { const hi = q.phi < .025 ? 'C_{f} = 4.0' : q.phi < .45 ? `4.1 − 5.2φ = ${f(q.C1, 3)}` : q.phi < .7 ? '1.8（φ = 0.45～0.69）' : `1.3 + 0.7φ = ${f(q.C1, 3)}`; d.eq(`風沿${nm(q)}：φ = ${f(q.Af, 3)} / (${f(q.B, 3)} × ${f(w.h)}) = ${f(q.phi, 3)}`); d.eq(`　　${hi}，C = ${f(q.C2, 2)}；C_{f} = ${f(q.C1, 3)} × ${f(q.C2, 2)} = ${f(q.Cf, 3)}`, '表 2.15'); }
   d.p('樓梯與扶手屬高塔附屬物，另計風力：樓梯為平邊構材，C_{f} = 2.0（表 2.11）；扶手為圓管，C_{f} = 1.2（表 2.14）。面積取 3D 模型的輪廓投影，不考慮架體遮蔽。');
-  d.h2('3.4 迎風面架體面積');
-  for (const q of w.dirs) { const fc = q.faces[q.face === '2' || q.face === 'B' ? 1 : 0]; d.table([['料號', 2], ['受風寬度 mm', 2, 'right'], ['計算長度 mm', 2, 'right'], ['數量', 1.2, 'right'], ['面積 m^{2}', 1.8, 'right']], [...fc.by.map(x => [x.name, f(x.d, 1), f0(x.l), x.q, f(x.A, 3)]), ['接頭附件 5%', '', '', '', f(q.Af - fc.net, 3)], { bold: 1, cells: ['合計', '', '', '', f(q.Af, 3)] }], { h: 14, cap: `風沿${nm(q)}，取面積較大的剖面 ${q.face}：` }); }
-  d.h2('3.5 各層風力');
-  d.p('F = q(z) G (C_{f} A_{f} + 2.0 A_{s} + 1.2 A_{r})，A_{f}、A_{s}、A_{r} 為該段架體、樓梯、扶手的面積；q(z) 取各段中點高度。', { gap: 3 });
-  for (const q of w.dirs) { d.table([['段', .8], ['高度 m', 2.2], ['K(z)', 1.2, 'right'], ['q(z) kgf/m^{2}', 1.7, 'right'], ['A_{f} m^{2}', 1.3, 'right'], ['A_{s} m^{2}', 1.3, 'right'], ['A_{r} m^{2}', 1.3, 'right'], ['F kgf', 1.3, 'right'], ['F·z kgf·m', 1.6, 'right']], [...q.seg.map((x, i) => [i + 1, `${f(x.z1)}～${f(x.z2)}`, f(x.K, 3), f(x.q, 1), f(x.Af, 3), f(x.As, 3), f(x.Ar, 3), f(x.F, 1), f0(x.F * x.z)]), { bold: 1, cells: ['合計', '', '', '', f(q.Af, 3), f(q.As, 3), f(q.Ar, 3), f(q.F, 1), f0(q.M)] }], { h: 14, cap: `風沿${nm(q)}：G = ${f(q.g.G)}，C_{f} = ${f(q.Cf, 3)}` }); }
-  d.p(`斜向風：表 2.15 註 (4) 規定，風斜吹時塔體風力乘 1.0 + 0.75φ，沿對角線作用。上表風力分別乘 ${f(wx.diag, 3)}（長向）與 ${f(wy.diag, 3)}（短向），較大值約 ${f0(Math.max(wx.F * wx.diag, wy.F * wy.diag))} kgf。` + (tie ? '壁連座檢核已計入。' : '') + `腳部檢核時應一併考慮。`);
+  d.h2('3.4 迎風面架體面積', 130);
+  for (const q of w.dirs) { const fc = q.faces[q.face === '2' || q.face === 'B' ? 1 : 0]; d.table([['料號', 2], ['受風寬度 mm', 2, 'right'], ['計算長度 mm', 2, 'right'], ['數量', 1.2, 'right'], ['面積 m^{2}', 1.8, 'right']], [...fc.by.map(x => [x.name, f(x.d, 1), f0(x.l), x.q, f(x.A, 3)]), { bold: 1, cells: ['合計', '', '', '', f(q.Af, 3)] }], { h: 14, cap: `風沿${nm(q)}，取面積較大的剖面 ${q.face}：` }); }
+  d.h2('3.5 整體風力');
+  d.eq('F = q(h) G (C_{f} A_{f} + 2.0 A_{s} + 1.2 A_{r})'); d.p(`A_{f}、A_{s}、A_{r} 為全高的架體、樓梯、扶手面積。風速壓沿全高視為均布，合力高度 z_{F} = h / 2 = ${f(w.h)} / 2 = ${f(wx.he)} m，兩個方向相同。`, { ind: 20, z: 9.5 });
+  d.table([['風向', 2.2, 'left'], ['q(h)', 1.1, 'right'], ['G', .9, 'right'], ['C_{f}', 1, 'right'], ['A_{f} m^{2}', 1.2, 'right'], ['A_{s} m^{2}', 1.2, 'right'], ['A_{r} m^{2}', 1.2, 'right'], ['F kgf', 1.3, 'right'], ['z_{F} m', 1.1, 'right'], ['M = F z_{F}', 1.4, 'right']], w.dirs.map(q => [nm(q), f(w.q, 1), f(q.g.G), f(q.Cf, 3), f(q.Af, 3), f(q.As, 3), f(q.Ar, 3), f0(q.F), f(q.he), f0(q.M)]), { cap: '單位：q(h) 為 kgf/m^{2}，M 為 kgf·m' });
+  d.p(`斜向風：表 2.15 註 (4) 規定，風斜吹時塔體風力乘 1.0 + 0.75φ，沿對角線作用。上列風力分別乘 ${f(wx.diag, 3)}（長向）與 ${f(wy.diag, 3)}（短向），較大值約 ${f0(Math.max(wx.F * wx.diag, wy.F * wy.diag))} kgf。` + (tie ? '壁連座與承載力檢核均已計入。' : '承載力檢核已計入。'));
   d.h1('四、地震力計算');
   d.p('耐震規範 11.2 節規定施工中的臨時結構物亦應考慮耐震。回歸期雖可縮短，此處保守採用 475 年設計地震，不折減。爬梯以斜撐構架抵抗側力，比照 5.3 節「相似於建築結構之雜項工作物結構」，依式 2-3 計算。');
   d.h2('4.1 設計譜加速度');
@@ -1131,26 +1197,25 @@ function compose(d, b, r, info) {
   d.eq(`R_{a} = 1 + (R − 1) / ${sp.basin ? '2.0' : '1.5'} = ${f(e.Ra, 3)}`, sp.basin ? '式 2-11' : '式 2-10');
   const fr = e.T >= T0 ? 'T ≥ T_{0}^{D}：F_{u} = R_{a}' : e.T >= .6 * T0 ? '0.6T_{0}^{D} ≤ T < T_{0}^{D}：F_{u} 由 √(2R_{a} − 1) 內插至 R_{a}' : e.T >= .2 * T0 ? '0.2T_{0}^{D} ≤ T < 0.6T_{0}^{D}：F_{u} = √(2R_{a} − 1)' : 'T < 0.2T_{0}^{D}：F_{u} 由 1.0 內插至 √(2R_{a} − 1)';
   d.eq(`${fr} = ${f(e.d.F, 3)}`, '式 2-12');
-  d.eq(`S_{aD} / F_{u} = ${f(e.d.x, 3)}；修正後 (S_{aD}/F_{u})_{m} = ${e.d.x <= .3 ? '' : e.d.x < .8 ? `0.52 × ${f(e.d.x, 3)} + 0.144 = ` : `0.70 × ${f(e.d.x, 3)} = `}${f(e.d.m, 3)}`, '式 2-2'); d.eq(`α_{y} = ${f(e.ay, 1)}（鋼結構容許應力設計）`, '2.9 節解說');
+  d.eq(`S_{aD} / F_{u} = ${f(e.d.x, 3)}；修正後 (S_{aD}/F_{u})_{m} = ${e.d.x <= .3 ? '' : e.d.x < .8 ? `0.52 × ${f(e.d.x, 3)} + 0.144 = ` : `0.70 × ${f(e.d.x, 3)} = `}${f(e.d.m, 3)}`, '式 2-2'); d.eq(`α_{y} = ${f(e.ay, 1)}（載重組合中 E 的係數 0.8 已計入 1/1.2）`, '鋼結構規範 2.2 節');
   d.h2('4.3 最小設計水平總橫力');
   d.eq(`V = I / (1.4 α_{y}) × (S_{aD}/F_{u})_{m} × W`, '式 2-3'); d.eq(`　 = ${f(e.I)} / (1.4 × ${f(e.ay, 1)}) × ${f(e.d.m, 3)} × ${f(e.W, 1)} = ${f(e.V, 1)} kgf（${f(e.C, 3)} W）`);
   d.eq(`中小度地震：V^{*} = I F_{u} / (${e.k} α_{y}) × (S_{aD}/F_{u})_{m} × W = ${f(e.Vs, 1)} kgf（${f(e.Cs, 3)} W）`, sp.basin ? '式 2-13b' : '式 2-13a'); if (sp.near) d.p('V^{*} 依規定不計近斷層效應，以表 2-1 的係數計算。', { ind: 20, z: 9.5 });
   d.eq(`取大值：V = ${f(e.Vd, 1)} kgf，兩個水平方向相同`); d.p('依 5.1 節，僅須以回歸期 475 年的設計地震力計算，不另計最大考量地震。', { ind: 20, z: 9.5 });
-  d.h2('4.4 豎向分配');
-  d.eq(`F_{x} = (V − F_{t}) W_{x}h_{x} / ΣW_{i}h_{i}；${e.T > .7 ? `T > 0.7 s，F_{t} = 0.07TV = ${f(e.Ft, 1)} kgf，加於頂層` : 'T ≤ 0.7 s，F_{t} = 0'}`, '式 2-14、2-15');
-  d.table([['平台', 1], ['高度 h_{x} m', 1.5, 'right'], ['重量 W_{x} kgf', 1.7, 'right'], ['W_{x}h_{x}', 1.7, 'right'], ['橫力 F_{x} kgf', 1.7, 'right'], ['層剪力 kgf', 1.7, 'right'], ['F_{x}h_{x} kgf·m', 1.8, 'right']], [...e.lv.map((x, i) => [i + 1, f(x.z), f(x.w, 1), f0(x.wh), f(x.F, 1), f(x.V, 1), f0(x.F * x.z)]).reverse(), { bold: 1, cells: ['合計', '', f(e.W, 1), f0(e.lv.reduce((a, x) => a + x.wh, 0)), f(e.Vd, 1), '', f0(e.M)] }], { h: 14 });
-  d.p('重量集中於各層平台：相鄰兩平台的中點以上歸上層、以下歸下層，第 1 層含底部構件，頂層含護欄段。鎖扣與哲管平均分配。', { z: 9.5 });
+  d.h2('4.4 整體作用高度');
+  d.p('爬梯重量沿高度大致均勻，地震力依式 2-15 成倒三角形分布，合力作用於 2h/3，不分層計算。');
+  d.eq(e.Ft ? `T > 0.7 s：F_{t} = 0.07TV ≤ 0.25V，取 ${f(e.Ft, 1)} kgf 加於頂部` : 'T ≤ 0.7 s，F_{t} = 0', '式 2-14'); d.eq(`M = ${e.Ft ? `(V − F_{t}) × 2h/3 + F_{t} h` : `V × 2h/3 = ${f(e.Vd, 1)} × 2 × ${f(e.h)} / 3`} = ${f0(e.M)} kgf·m，作用高度 ${f(e.he)} m`, '式 2-15');
   d.h2('4.5 垂直地震力');
   d.eq(`F_{v} = ${sp.near ? '0.80 S_{DS} I / (3α_{y})' : '0.40 S_{DS} I / (2α_{y})'} × W = ${f(e.kv, 3)} × ${f(e.W, 1)} = ${f(e.Fv, 1)} kgf（向上或向下）`, '2.18 節解說');
-  const ch = tie ? ['六', '七'] : ['五', '六'];
+  const ch = tie ? ['六', '七', '八'] : ['五', '六', '七'], sec = tie ? 6 : 5;
   if (tie) {
     const { L, D } = tie, c = tie.lv.reduce((a, x) => x.ratio > a.ratio ? x : a), u = tie.m;
     d.h1('五、壁連座補強與抗傾檢核');
-    d.p('抗傾比小於 1.5 時，依營造安全衛生設施標準第 45 條第 3 款，施工架應與構造物妥實連接，垂直間距不超過 5.5 m、水平間距不超過 7.5 m。本爬梯以壁連座連接結構體。');
+    d.p(`抗傾比小於 ${f(X.FS_OT, 1)} 時，依營造安全衛生設施標準第 45 條第 3 款，施工架應與構造物妥實連接，垂直間距不超過 5.5 m、水平間距不超過 7.5 m。本爬梯以壁連座連接結構體。`);
     d.h2('5.1 壁連座容許強度');
     d.eq(`抗拉、抗壓強度：平均值 ≥ ${X.PAVG.toLocaleString('en-US')} N，最小值 ≥ ${X.PMIN.toLocaleString('en-US')} N`, 'CNS 4750 5.2.4(g)');
     d.eq(`P_{a} = ${X.PMIN.toLocaleString('en-US')} / (${X.G} × ${f(tie.fs, 1)}) = ${f(tie.Pa, 1)} kgf/支`);
-    d.p(`採最小值並除以安全係數 ${f(tie.fs, 1)}。CNS 4750 只規定試驗強度，未規定安全係數，此值為設計採用值。風力與地震力作用時，容許強度不提高。`, { ind: 20, z: 9.5 });
+    d.p(`採最小值並除以安全係數 ${f(tie.fs, 1)}。CNS 4750 只規定試驗強度，未規定安全係數，此值為設計採用值。`, { ind: 20, z: 9.5 });
     d.h2('5.2 配置');
     d.table([['項目', 2.6, 'left'], ['配置', 5, 'left'], ['檢核', 2.6, 'left']], [
       ['靠牆面', `${tie.long ? '長邊' : '短邊'}（柱距 L = ${f(L)} m），垂直牆面深度 D = ${f(D)} m`, '水平柱距 ≤ 7.5 m，OK'],
@@ -1158,39 +1223,60 @@ function compose(d, b, r, info) {
       ['直拉壁連座', `每道 ${2 * u} 支（每柱 ${u} 支），垂直牆面，長 ${f0(tie.len)} mm`, `≤ 1,200 mm，${tie.len <= X.LMAX ? 'OK' : 'NG'}`], ['斜拉壁連座', `每道 ${2 * u} 支（每柱 ${u} 支），與牆面夾 45°，向外側張開，長 ${f0(tie.dl)} mm`, `≤ 1,200 mm，${tie.okL ? 'OK' : 'NG'}`], ['合計', `${tie.zs.length} 道，直拉 ${tie.qty} 支、斜拉 ${tie.qty} 支`, 'CNS 4750 5.2.3(g)']]);
     d.draw(68 + D * 40, (y0, line, text) => { const sc = 40, x0 = MX + CW / 2 - L * sc / 2, yw = y0 + 24, g = 24, yn = yw + g, yf = yn + D * sc, x1 = x0 + L * sc; for (let x = x0 - 50; x < x1 + 50; x += 9) line(x, yw, x + 6, yw - 6, .5); line(x0 - 52, yw, x1 + 52, yw, 1.4); [[x0, yn, x1, yn], [x0, yf, x1, yf], [x0, yn, x0, yf], [x1, yn, x1, yf]].forEach(q => line(...q, 1)); [x0, x1].forEach((x, i) => { line(x, yn, x, yw, 1.6); line(x, yn, x + (i ? g : -g), yw, 1.6); [yn, yf].forEach(y => { line(x - 2.5, y, x + 2.5, y, 5); }); }); text('結構體', x1 + 58, yw - 2, 9); text('直拉', x0 + 5, yw + 11, 8.5); text('斜拉 45°', x1 + g + 6, yw + 13, 8.5); text(`L = ${f(L)} m`, (x0 + x1) / 2, yn + 10, 8.5, { a: 'center' }); text(`D = ${f(D)} m`, x1 + 6, (yn + yf) / 2, 8.5); });
     d.p('壁連座配置平面示意（每道，未按比例）', { z: 9 });
-    d.h2('5.3 各道反力與軸力');
-    d.p('爬梯視為直立梁，底部為鉸支承，各道壁連座為支承，頂部懸臂；反力取簡支梁與連續梁分析的大值。平行牆面的力作用於爬梯中心，與牆側立柱面相距 D/2，扭矩由直拉壁連座抵抗。');
+    d.h2('5.3 反力與軸力');
+    d.p('爬梯視為整體直立梁，風力與地震力以前述合力及作用高度，化為沿全高分布的側力（風力為均布，地震力為線性變化）；底部為鉸支承，各道壁連座為支承，頂部懸臂；反力取簡支梁與連續梁分析的大值。平行牆面的力作用於爬梯中心，與牆側立柱面相距 D/2，扭矩由直拉壁連座抵抗。');
     d.eq(`直拉：N = H_{n} / ${2 * u} + H_{p} |D − L| / (2L) / ${u} = H_{n} / ${2 * u} + ${f(tie.tor / u, 3)} H_{p}`); d.eq(`斜拉：S = H_{p} / (${2 * u} cos 45°) = ${f(1 / (2 * u * Math.SQRT1_2), 3)} H_{p}`);
-    d.p(`H_{n}、H_{p} 為垂直、平行牆面的反力。斜向風取兩方向風力乘 1.0 + 0.75φ 後的大值，分解為 H_{n} = H_{p}；地震力取一方向 100% 加另一方向 30%。`, { z: 9.5 });
-    d.table([['平台', .8], ['高度 m', 1.1, 'right'], ['垂直風 H_{n}', 1.4, 'right'], ['平行風 H_{p}', 1.4, 'right'], ['斜向風 H_{n}=H_{p}', 1.7, 'right'], ['地震力', 1.1, 'right'], ['直拉 N', 1.1, 'right'], ['斜拉 S', 1.1, 'right'], ['軸力／P_{a}', 1.2, 'right'], ['判定', .8]], tie.lv.map(x => [x.floor, f(x.z), f0(x.Wn), f0(x.Wp), f0(x.Wd), f0(x.E), f0(x.N), f0(x.S), f(x.ratio), x.ratio <= 1 ? 'OK' : 'NG']).reverse(), { h: 14, cap: '單位：kgf；N、S 為各載重情況的單支最大軸力（拉或壓）' });
+    d.p(`H_{n}、H_{p} 為垂直、平行牆面的反力，已乘載重係數（1.25W 或 0.8E，式 2.2-4、2.2-5）。斜向風取兩方向風力乘 1.0 + 0.75φ 後的大值，分解為 H_{n} = H_{p}；地震力取一方向 100% 加另一方向 30%。`, { z: 9.5 });
+    d.p(`各道配置相同，以下只列軸力最大的一道（第 ${c.floor} 層，高度 ${f(c.z)} m）：`); d.table([['垂直風 H_{n}', 1.4, 'right'], ['平行風 H_{p}', 1.4, 'right'], ['斜向風 H_{n}=H_{p}', 1.7, 'right'], ['地震力', 1.1, 'right'], ['直拉 N', 1.1, 'right'], ['斜拉 S', 1.1, 'right'], ['軸力／P_{a}', 1.2, 'right'], ['判定', .8]], [[f0(c.Wn), f0(c.Wp), f0(c.Wd), f0(c.E), f0(c.N), f0(c.S), f(c.ratio), c.ratio <= 1 ? 'OK' : 'NG']], { cap: '單位：kgf；N、S 為各載重情況的單支最大軸力（拉或壓）' });
     const pn = c.N >= c.S, q = (pn ? c.Nc : c.Sc)[1], P = pn ? c.N : c.S;
     d.eq(`最不利：第 ${c.floor} 層，${(pn ? c.Nc : c.Sc)[0]}，${pn ? `N = ${f0(q.Hn)} / ${2 * u} + ${f(tie.tor / u, 3)} × ${f0(q.Hp)}` : `S = ${f(1 / (2 * u * Math.SQRT1_2), 3)} × ${f0(q.Hp)}`} = ${f0(P)} kgf ${tie.okF ? '≤' : '>'} P_{a} = ${f0(tie.Pa)} kgf，${tie.okF ? 'OK' : 'NG'}`);
     d.h2('5.4 抗傾強度');
     d.p(`對爬梯底部外緣取力矩。每道容許抵抗力：垂直牆面 R = ${2 * u}P_{a} = ${f0(tie.capN)} kgf；平行牆面依 5.3 節公式，直拉或斜拉先達 P_{a} 時 R = ${f0(tie.capP)} kgf。各道高度合計 Σz = ${f(tie.sz)} m。`);
-    d.eq(`抗傾比 = (M_{r} + R Σz) / M ≥ ${f(X.FS_OT, 1)}，M_{r} 為自重抗傾力矩`);
+    d.eq(`抗傾比 = (M_{r} + R Σz) / M ≥ ${f(X.FS_OT, 1)}`, '式 2.2-4、2.2-5'); d.p('M 以 1.25W 或 0.8E 計，M_{r} 以 0.7D 計，地震時並扣除 0.8 倍向上的垂直地震力。規定值 1.2 為設計採用值。', { ind: 20, z: 9.5 });
     d.table([['作用力', 2.4, 'left'], ['傾倒力矩 M', 1.7, 'right'], ['自重 M_{r}', 1.4, 'right'], ['壁連座 RΣz', 1.6, 'right'], ['補強前', 1.1, 'right'], ['補強後', 1.1, 'right'], ['判定', .8]], tie.ot.map(x => [x.name, f0(x.M), f0(x.Mr), f0(x.Mt), f(x.FS0), f(x.FS), x.FS >= X.FS_OT ? 'OK' : 'NG']), { cap: '單位：kgf·m' });
-    d.h2('5.5 底部滑動');
-    d.table([['作用力', 2, 'left'], ['底部水平反力 kgf', 2, 'right'], ['垂直力 kgf', 1.8, 'right'], ['摩擦力 0.3N kgf', 2, 'right'], ['安全比', 1.2, 'right'], ['判定', .8]], tie.base.map(x => [x.name, f0(x.H), f0(x.N), f0(x.cap), x.FS > 99 ? '> 99' : f(x.FS), x.FS >= X.FS_OT ? 'OK' : 'NG']));
-    d.p(`摩擦係數採 0.3；地震時垂直力已扣除向上的垂直地震力。${tie.okB ? '' : `摩擦力不足，底座應另行固定，固定力至少 ${f0(Math.max(...tie.base.map(x => x.H)))} kgf。`}`, { z: 9.5 });
-    d.h2('5.6 錨定需求與施工要求');
+    d.h2('5.5 錨定需求與施工要求');
     const Nm = Math.max(...tie.lv.map(x => x.N)), Sm = Math.max(...tie.lv.map(x => x.S));
     [`每支直拉錨定應能承受拉、壓力 ${f0(Nm)} kgf；每支斜拉錨定應能同時承受拉力 ${f0(Sm * Math.SQRT1_2)} kgf 與剪力 ${f0(Sm * Math.SQRT1_2)} kgf。錨定與結構體強度應另行檢核。`, '壁連座應符合 CNS 4750，並提出試驗證明；扣鎖須能確實鎖固於 60.2 mm 立柱。', '斜拉壁連座與錨定零件的夾角，超出 CNS 4750 壓縮試驗的 165° 條件，採用前應由廠商確認該角度的強度。', '壁連座應裝於靠近圓盤節點的立柱上，隨爬梯搭設同步安裝，拆除時由上而下，不得提前拆除。'].forEach((t, i) => d.p(`${i + 1}. ${t}`));
   }
-  d.h1(`${ch[0]}、作用力分布圖`, 300);
+  { const { POST, JACK } = Fr, W0 = cp.w, wp = cp.all.filter(x => x.k === 'post'), jk = cp.all.filter(x => x.k === 'jack');
+    d.h1(`${ch[0]}、爬梯容許承載力檢核`);
+    d.p(`爬梯視為由四支立柱、橫桿與斜桿組成的整體構架。立柱上下連續，橫桿、斜桿兩端以鉸接計（不計插銷接頭的抗彎能力），底部為鉸支承${tie ? '，壁連座處有水平支承' : ''}。樓梯的加勁效果不計。`);
+    d.h2(`${sec}.1 斷面與材料`);
+    d.table([['構件', 2, 'left'], ['計算斷面 mm', 2.2, 'left'], ['材質', 1.3], ['F_{y} kgf/cm^{2}', 1.6, 'right'], ['A cm^{2}', 1.2, 'right'], ['S cm^{3}', 1.2, 'right'], ['r cm', 1, 'right']], [['主架（立柱）', POST], ['下調整座', JACK]].map(([n, c]) => [n, `∅${c.D} × ${f(c.t, 1)}t`, c.name, f0(c.Fy), f(c.A), f(c.S), f(c.r)]));
+    d.p(`材質與尺寸依實固產品圖；F_{y} 為 CNS 4435 標稱值（355、235 N/mm^{2}）。D/t = ${f(POST.D / POST.t, 1)}、${f(JACK.D / JACK.t, 1)}，均小於 90/F_{y}（F_{y} 以 tf/cm^{2} 計），屬結實斷面（表 4.5-1），F_{b} = 0.66F_{y}（式 7.4-1）。調整座為 ∅48.2 × 5.0t 牙管，圖面未標牙深，外徑扣除 4 mm 計。`, { z: 9.5 });
+    d.h2(`${sec}.2 立柱容許壓力`);
+    if (!cp.stable) d.p('目前模型的橫桿、斜桿不足，構架在側向為不穩定機構，無法承載。');
+    else {
+      d.p('對四個剖面分別作彈性挫屈分析，四柱同時受相同壓力 P，求出整體挫屈載重 P_{cr}，再換算有效長度 KL = π√(EI / P_{cr})。入口未設橫桿、底部未設斜桿的區段均已反映。');
+      d.table([['剖面', 1], ['P_{cr} kgf／柱', 1.8, 'right'], ['有效長度 KL m', 1.8, 'right'], ['KL / r', 1.2, 'right'], ['F_{a} kgf/cm^{2}', 1.7, 'right'], ['P_{a} = F_{a}A kgf', 1.9, 'right']], cp.faces.map(q => [q.axis ? (q.pos ? '2' : '1') : (q.pos ? 'B' : 'A'), f0(q.Pcr), f(q.KL / 100), f(q.lam, 1), f0(q.Fa), f0(q.Fa * POST.A)]));
+      const Cc = Fr.Cc(POST.Fy); d.eq(`C_{c} = √(2π^{2}E / F_{y}) = ${f(Cc, 1)}；KL / r = ${f(W0.lam, 1)}（4.4 節上限 200，${cp.slim ? 'OK' : 'NG'}）${W0.lam <= Cc ? '≤' : '>'} C_{c}`); d.eq(W0.lam <= Cc ? 'F_{a} = [1 − (KL/r)^{2} / 2C_{c}^{2}] F_{y} / [5/3 + 3(KL/r) / 8C_{c} − (KL/r)^{3} / 8C_{c}^{3}]' : 'F_{a} = 12π^{2}E / [23 (KL/r)^{2}]', W0.lam <= Cc ? '式 6.3-1' : '式 6.3-2'); d.eq(`　 = ${f0(W0.Fa)} kgf/cm^{2}；立柱 P_{a} = ${f0(W0.Fa)} × ${f(POST.A)} = ${f0(cp.Pp)} kgf`);
+      d.eq(`調整座：KL = 2 × ${f(b.opt.ext / 10, 1)} cm，KL / r = ${f(cp.mem.jack.lam, 1)}，F_{a} = ${f0(cp.mem.jack.Fa)} kgf/cm^{2}，P_{a} = ${f0(cp.Pj)} kgf`);
+      d.h2(`${sec}.3 整體容許承載力`);
+      d.eq(`單柱取較小值 P_{a} = ${f0(cp.Pa)} kgf（${cp.Pj < cp.Pp ? '調整座' : '立柱'}控制）`); d.eq(`整體容許承載力 = 4 × ${f0(cp.Pa)} = ${f0(cp.cap)} kgf`);
+      d.eq(`總垂直載重 D + L = ${f0(cp.W)} + ${cp.n} × ${f0(live)} = ${f0(cp.demand)} kgf ${cp.demand <= cp.cap ? '≤' : '>'} ${f0(cp.cap)} kgf，${cp.demand <= cp.cap ? 'OK' : 'NG'}`);
+      d.eq(`扣除自重後，每層平均可承受 (${f0(cp.cap)} − ${f0(cp.W)}) / ${cp.n} = ${f0(Math.max(0, cp.spare))} kgf`); d.p('此為無風、無地震時四柱平均受力的整體值，不是單一梯段或平台可承受的重量；梯段與接頭的容許載重應依廠商試驗資料。', { ind: 20, z: 9.5 });
+      d.h2(`${sec}.4 垂直載重與側力合併檢核`);
+      d.eq('f_{a}/F_{a} ≤ 0.15：f_{a}/F_{a} + f_{b}/F_{b} ≤ 1.0', '式 8.2-3'); d.eq('f_{a}/F_{a} > 0.15：f_{a}/F_{a} + C_{m} f_{b} / [(1 − f_{a}/F_{e}′) F_{b}] ≤ 1.0', '式 8.2-1'); d.eq('　　且 f_{a}/0.6F_{y} + f_{b}/F_{b} ≤ 1.0', '式 8.2-2'); d.eq('受拉時：f_{a}/0.6F_{y} + f_{b}/F_{b} ≤ 1.0', '式 8.3-1');
+      d.eq(`F_{e}′ = 12π^{2}E / [23 (KL/r)^{2}] = ${f0(Fr.Fe(W0.lam))} kgf/cm^{2}（立柱），C_{m} 保守取 1.0`, '式 8.2-4');
+      d.p('各組合取長向、短向與斜向（地震力為一方向 100% 加另一方向 30%）的最不利者，風力與地震力均計正反向。彎矩為一次分析值。底座只能受壓：某一立柱底部出現上拔時，改以該底座離地的構架重新分析。容許應力不另提高。');
+      const tb = (rows, cap) => d.table([['式', .8], ['載重組合', 2.1, 'left'], ['方向', .7], ['高度 m', .9, 'right'], ['N kgf', 1, 'right'], ['M kgf·m', 1.1, 'right'], ['f_{a}', .7, 'right'], ['F_{a}', .8, 'right'], ['f_{b}', .8, 'right'], ['F_{b}', .8, 'right'], ['檢核式', .9], ['應力比', .9, 'right'], ['判定', .7]], rows.map(x => [x.no, x.name, x.dir || '—', f(x.z), f0(x.N), f(x.M / 100, 1), f0(x.fa), f0(x.Fa), f0(x.fb), f0(x.Fb), x.eq, isFinite(x.ratio) ? f(x.ratio) : '挫屈', x.ratio <= 1 ? 'OK' : 'NG']), { cap, h: 14 });
+      tb(wp, '立柱（各組合最不利位置，應力單位 kgf/cm^{2}，N 負值為拉力）'); tb(jk, '下調整座'); d.p(`單支調整座最大反力 ${f0(cp.base)} kgf，供基礎或地坪承載力檢核使用。${cp.lifted ? '部分組合下有底座離地，已計入上表。' : ''}`); if (cp.tens > 0) d.p(`立柱續接處（哲管與插銷）應能承受拉力 ${f0(cp.tens)} kgf，應以廠商試驗值確認。`); if (cp.up > 0) d.p(`底座上拔力 ${f0(cp.up)} kgf，構架須靠底座抗拔才能穩定：底座應錨固，下調整座與立柱間應有抗拉連接。`);
+    } }
+  d.h1(`${ch[1]}、整體作用力圖`, 300);
   d.draw(262, (y0, line, text) => {
-    const H = 205, base = y0 + 226, sc = H / w.h, hp = z => base - z * sc, cols = [[`風沿長向`, wx.seg.map(x => [x.z, x.F]), wx.B, wx.F], [`風沿短向`, wy.seg.map(x => [x.z, x.F]), wy.B, wy.F], ['地震力', e.lv.map(x => [x.z, x.F]), 1.86, e.Vd]], mxF = Math.max(...cols.flatMap(c => c[1].map(q => q[1])));
-    cols.forEach(([t, fs, wd, tot], i) => { const cxm = MX + CW * (i + .62) / 3, hw = Math.max(8, Math.min(26, wd * sc / 2)), xl = cxm - hw, xr = cxm + hw; [xl, xr].forEach(x => line(x, base, x, hp(w.h), 1)); line(xl - 14, base, xr + 14, base, 1.2); b.floorsZ.slice(1).forEach(z => line(xl, hp(z / 1000), xr, hp(z / 1000), .5)); if (tie) tie.zs.forEach(z => { line(xr, hp(z), xr + 11, hp(z), 1.6); line(xr + 11, hp(z) - 3, xr + 11, hp(z) + 3, 1.6); });
-      const step = Math.max(1, Math.ceil(fs.length / 14)); fs.forEach(([z, v], k) => { const L = 12 + 34 * v / mxF, yy = hp(z); line(xl - 2 - L, yy, xl - 2, yy, .8); line(xl - 6, yy - 2, xl - 2, yy, .8); line(xl - 6, yy + 2, xl - 2, yy, .8); if ((fs.length - 1 - k) % step === 0) text(f0(v), xl - 5 - L, yy, 8, { a: 'right' }); });
-      text(`${t}　合計 ${f0(tot)} kgf`, MX + CW * (i + .5) / 3, base + 14, 9.5, { a: 'center' }); });
-    text(tie ? '單位：kgf；右側粗線為壁連座高度' : '單位：kgf', MX, y0 + 6, 9);
+    const H = 205, base = y0 + 226, sc = H / w.h, hp = z => base - z * sc, cols = [['風沿長向', wx.F, wx.he, wx.B], ['風沿短向', wy.F, wy.he, wy.B], ['地震力', e.Vd, e.he, 1.86]];
+    cols.forEach(([t, F, he, wd], i) => { const cxm = MX + CW * (i + .62) / 3, hw = Math.max(8, Math.min(26, wd * sc / 2)), xl = cxm - hw, xr = cxm + hw, q = root.LadderLoads.linear(F, he, w.h), mq = Math.max(q(0), q(w.h)), x = z => xl - 8 - 26 * Math.max(0, q(z)) / mq; [xl, xr].forEach(x => line(x, base, x, hp(w.h), 1)); line(xl - 14, base, xr + 14, base, 1.2); b.floorsZ.slice(1).forEach(z => line(xl, hp(z / 1000), xr, hp(z / 1000), .5)); if (tie) tie.zs.forEach(z => { line(xr, hp(z), xr + 11, hp(z), 1.6); line(xr + 11, hp(z) - 3, xr + 11, hp(z) + 3, 1.6); });
+      line(x(0), base, x(w.h), hp(w.h), .5); line(xl - 8, base, xl - 8, hp(w.h), .5); line(x(w.h), hp(w.h), xl - 8, hp(w.h), .5); line(x(0), base, xl - 8, base, .5); const yy = hp(he); line(xl - 62, yy, xl - 2, yy, 1.6); line(xl - 9, yy - 3.5, xl - 2, yy, 1.6); line(xl - 9, yy + 3.5, xl - 2, yy, 1.6); text(`${f0(F)} kgf`, xl - 38, yy - 8, 9, { a: 'right' }); text(`高 ${f(he)} m`, xl - 38, yy + 9, 8.5, { a: 'right' });
+      text(t, MX + CW * (i + .55) / 3, base + 14, 9.5, { a: 'center' }); });
+    text(tie ? '粗箭頭為整體合力，細線為沿高度的分布；右側粗線為壁連座' : '粗箭頭為整體合力，細線為沿高度的分布', MX, y0 + 6, 9);
   });
-  d.h1(`${ch[1]}、使用條件`);
-  ['架體未包覆防塵網、帆布或廣告布。如有包覆，風力會大幅增加，本計算書不適用。', '只計自重，未計人員、物料等活載重。活載重應於構件與腳部檢核時另行組合。', '工址、地況、地盤分類及斷層距離由使用者選定，應依現場與鑽探資料確認。', '模型中已刪除的構件不計入重量與受風面積；本計算不檢查刪除後架體是否穩定。', '基本自然頻率、週期採規範經驗式，未作動力分析。'].forEach((t, i) => d.p(`${i + 1}. ${t}`));
+  d.h1(`${ch[2]}、使用條件`, 230);
+  ['架體未包覆防塵網、帆布或廣告布。如有包覆，風力會大幅增加，本計算書不適用。', '活載重不得超過設計值，並應標示於爬梯入口。強風時應停止使用並淨空。', `本計算書未檢核底部滑動。分析假設底座無水平位移，底座應確實固定${tie ? `，底部水平反力 ${f0(tie.base)} kgf（已乘載重係數）` : ''}。`, '承載力以圖面材質與尺寸計算，只檢核立柱與下調整座，未檢核橫桿、斜桿，也未計插銷、圓盤、鎖扣等接頭與梯段本身的強度；廠商試驗的容許值較低時，應採廠商值。', '兩側剖面須藉樓梯平台與橫桿共同受力，梯段應確實扣鎖。', '工址、地況、地盤分類及斷層距離由使用者選定，應依現場與鑽探資料確認。', '模型中已刪除的構件不計入重量、受風面積與構架分析。', '基本自然頻率、週期採規範經驗式，未作動力分析。'].forEach((t, i) => d.p(`${i + 1}. ${t}`));
 }
-async function pdf(b, r, info = {}) {
+async function pdf(b, r, info = {}, items = b.items) {
   const Q = root.LadderQty, logo = new Image(); logo.src = 'data:image/png;base64,' + Q.LOGO; await logo.decode();
   const k = 200 / 72, cv = document.createElement('canvas'); cv.width = Math.round(PW * k); cv.height = Math.round(PH * k); const g = cv.getContext('2d', { willReadFrequently: true }); g.scale(k, k);
-  const d = layout(g, logo, info); compose(d, b, r, info);
+  const d = layout(g, logo, info); compose(d, b, items, r, info);
   const enc = new TextEncoder(), parts = [], at = []; let off = 0; const put = x => { const q = typeof x === 'string' ? enc.encode(x) : x; parts.push(q); off += q.length; }, obj = (n, head, data) => { at[n] = off; put(`${n} 0 obj\n${head}`); if (data) { put('\nstream\n'); put(data); put('\nendstream'); } put('\nendobj\n'); };
   const n = d.pages.length; put('%PDF-1.4\n'); obj(1, '<</Type/Catalog/Pages 2 0 R>>'); obj(2, `<</Type/Pages/Kids[${d.pages.map((_, i) => `${3 + 3 * i} 0 R`).join(' ')}]/Count ${n}>>`);
   const cmd = enc.encode(`q ${PW} 0 0 ${PH} 0 0 cm /I Do Q`);
@@ -1397,8 +1483,8 @@ $('#cAddr').onchange=$('#cLoc').onclick=()=>{if(!loc)locate()};$('#cAddr').onkey
 function zoneUi(){const t=town(),b=t&&t[5]&&$('#cZone').value!=='0';$('#cSoilF').hidden=!!b;$('#cSum').textContent=t?`基本設計風速 ${t[3]} m/s；${b?'S_DS = 0.6（臺北盆地）':`震區係數 SsD = ${t[1]}、S1D = ${t[2]}`}`:'';$('#cErr').textContent=''}
 $('#cCity').onchange=()=>{opt($('#cTown'),(F.SITES[$('#cCity').value]||[]).map(t=>[t[0],t[0]]),'請選擇');siteUi()};$('#cTown').onchange=()=>{if(loc&&loc.t&&$('#cTown').value&&$('#cTown').value!==loc.t){loc=null;locMsg('鄉鎮與定位的工址不同，已改為自行填寫。',1)}siteUi()};$('#cR').oninput=()=>{rs=null;$('#cFault').textContent='距離為自行填寫。'};$('#cZone').onchange=zoneUi;opt($('#cTown'),[],'請先選縣市');
 $('#cCancel').onclick=()=>$('#cDlg').close();
-function askSite(){const d=$('#cDlg');$('#cErr').textContent='';d.showModal();return new Promise(res=>{d.onclose=()=>res(null);d.firstElementChild.onsubmit=()=>{const t=town(),v=id=>$('#'+id).value;res({city:v('cCity'),town:t[0],zone:t[5]?+v('cZone'):0,r:t[4].length?+v('cR'):14,rs:t[4].length?rs:null,loc:loc&&{...loc},terrain:v('cTer'),windCase:v('cCase'),Kzt:+v('cKzt'),soil:+v('cSoil'),Ie:+v('cIe'),extra:+v('cExtra'),tie:{side:v('cSide'),gap:+v('cGap'),k:+v('cK'),fs:+v('cFs')},pin:val('pin')})}})}
-$('#xCalc').onclick=async()=>{if(!live().length){$('#cadMsg').textContent='沒有構件可計算。';return}const o=info||await askInfo('計算書表頭資料','下一步');if(!o)return;const s=await askSite();if(s)return saveAs(fname()+'_風力地震力計算書.pdf',(await LadderReport.pdf(B,F.calc(B,live(),s),o)).bytes,'application/pdf','.pdf','PDF 文件','PDF 閱讀器')};
+function askSite(){const d=$('#cDlg');$('#cErr').textContent='';d.showModal();return new Promise(res=>{d.onclose=()=>res(null);d.firstElementChild.onsubmit=()=>{const t=town(),v=id=>$('#'+id).value;res({city:v('cCity'),town:t[0],zone:t[5]?+v('cZone'):0,r:t[4].length?+v('cR'):14,rs:t[4].length?rs:null,loc:loc&&{...loc},terrain:v('cTer'),windCase:v('cCase'),Kzt:+v('cKzt'),soil:+v('cSoil'),Ie:+v('cIe'),extra:+v('cExtra'),live:+v('cLive'),tie:{side:v('cSide'),gap:+v('cGap'),k:+v('cK'),fs:+v('cFs')},pin:val('pin')})}})}
+$('#xCalc').onclick=async()=>{if(!live().length){$('#cadMsg').textContent='沒有構件可計算。';return}const o=info||await askInfo('計算書表頭資料','下一步');if(!o)return;const s=await askSite();if(s)return saveAs(fname()+'_風力地震力計算書.pdf',(await LadderReport.pdf(B,F.calc(B,live(),s),o,live())).bytes,'application/pdf','.pdf','PDF 文件','PDF 閱讀器')};
 document.querySelectorAll('input[name=pin]').forEach(i=>i.onchange=lists);
 $('#xPng').onclick=()=>{sel.clear();reselect();render();const c=document.createElement('canvas');c.width=ov.width;c.height=ov.height;const k=c.getContext('2d');k.drawImage(el,0,0);k.drawImage(ov,0,0);c.toBlob(b=>save(fname()+'.png',b))};
 $('#xOne').onclick=()=>save(libCode+'_3D.dxf',L.dxf([{code:libCode,x:0,y:0,z:0,rot:0,sy:1,sz:1}],100),'application/dxf');
