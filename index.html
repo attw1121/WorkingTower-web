@@ -48,7 +48,7 @@ main{position:relative;min-width:0;overflow:hidden}canvas{position:absolute;inse
  <div class="f" id="fE"><label for="ext">下調整座伸出量 <b id="extV"></b></label><input id="ext" type="range" min="50" max="500" step="5" value="100"></div>
  <div id="msg" role="status"></div>
  <h2>產生結果</h2><dl id="sum"></dl>
- <h2>匯出</h2><div class="btns"><button class="pri" id="xCad">另存 CAD 圖面</button><button class="pri" id="xDpdf">匯出圖面PDF</button><button class="pri" id="xQty">匯出材料數量Excel表</button><button class="pri" id="xPdf">匯出材料數量表PDF</button><button class="pri" id="xCalc">匯出風力地震力計算書PDF</button><button id="xPng">畫面 PNG</button></div><small class="sub" id="cadMsg" role="status">CAD 圖面含平面圖與四個剖面、標註及料號，存成 DXF，可用 AutoCAD 開啟再另存 DWG。</small><small class="sub">網頁版本：2026-12-23 17:23</small>
+ <h2>匯出</h2><div class="btns"><button class="pri" id="xCad">另存 CAD 圖面</button><button class="pri" id="xDpdf">匯出圖面PDF</button><button class="pri" id="xQty">匯出材料數量Excel表</button><button class="pri" id="xPdf">匯出材料數量表PDF</button><button class="pri" id="xCalc">匯出風力地震力計算書PDF</button><button id="xPng">畫面 PNG</button></div><small class="sub" id="cadMsg" role="status">CAD 圖面含平面圖與四個剖面、標註及料號，存成 DXF，可用 AutoCAD 開啟再另存 DWG。</small><small class="sub">網頁版本：2026-12-24 09:59</small>
  <div class="sub" id="qNow" hidden><span></span> <button type="button" id="qEdit">修改表頭資料</button></div>
  <h2>料表</h2><div class="f"><span class="lab">哲管規格</span><div class="seg"><label><input type="radio" name="pin" value="SL-36" checked><span>SL-36</span></label><label><input type="radio" name="pin" value="SL-45A"><span>SL-45A</span></label></div><small class="sub">哲管：每處主架連接處 1 只。爬梯鎖扣：每只爬梯 2 個。</small></div><table><thead><tr><th>料號</th><th>名稱</th><th>數量</th><th>總重 kg</th></tr></thead><tbody id="bom"></tbody></table>
  <div id="goneBox" hidden><h2 id="goneT"></h2><div id="gone"></div><button id="undoAll">全部復原</button></div>
@@ -1113,14 +1113,16 @@ function layout(g, logo, info) {
   const pages = []; let ops, y;
   const setF = (z, b) => { g.font = `${b ? 'bold ' : ''}${z}px ${FONT}`; };
   const widthOf = (s, z, b) => parse(s).reduce((w, p) => { setF(p.k ? z * .68 : z, b); return w + g.measureText(p.t).width; }, 0);
-  const text = (s, x, yy, z = 10.5, o = {}) => ops.push({ s, x, y: yy, z, ...o });
+  /* 各章節出現過的文字，供附錄判斷用到哪些符號 */
+  const log = []; let mute = 0; const mark = (ch, id) => log.push({ ch, id, s: '' });
+  const text = (s, x, yy, z = 10.5, o = {}) => { ops.push({ s, x, y: yy, z, ...o }); if (log.length && !mute) log[log.length - 1].s += ' ' + s; };
   const line = (x1, y1, x2, y2, w = .6) => ops.push({ line: [x1, y1, x2, y2], w });
   const page = () => { ops = []; pages.push(ops); y = TOP; };
   const need = h => { if (y + h > BOT) page(); };
   /* 斷行：中文逐字、英數與標記整段 */
   const wrap = (s, z, w, b) => { const tk = String(s).match(/[\x21-\x7e\u0370-\u03ff×·≤≥∅√Σ]*[_^]\{[^}]*\}[\x21-\x7e\u0370-\u03ff×·≤≥]*|[\x21-\x7e\u0370-\u03ff×·≤≥√Σ]+| |[^\x20-\x7e]/g) || [''], out = []; let l = ''; for (const t of tk) { if (l && widthOf(l + t, z, b) > w && !/^[，。、；：）」]$/.test(t)) { out.push(l); l = t === ' ' ? '' : t; } else l += t; } out.push(l); return out; };
-  const h1 = (s, h = 100) => { need(h); y += 10; text(s, MX, y + 8, 13, { b: 1 }); y += 18; line(MX, y, MX + CW, y, .9); y += 8; };
-  const h2 = (s, h = 60) => { need(h); y += 5; text(s, MX, y + 7, 11.5, { b: 1 }); y += 19; };
+  const h1 = (s, h = 100) => { const c = '一二三四五六七八九'.indexOf(s[0]) + 1; if (c) mark(c, `第${s[0]}章`); else mute = 1; need(h); y += 10; text(s, MX, y + 8, 13, { b: 1 }); y += 18; line(MX, y, MX + CW, y, .9); y += 8; };
+  const h2 = (s, h = 60) => { const c = /^(\d)\.\d/.exec(s); if (c) mark(+c[1], c[0] + ' 節'); need(h); y += 5; text(s, MX, y + 7, 11.5, { b: 1 }); y += 19; };
   const p = (s, o = {}) => { const z = o.z || 10.5, ind = o.ind || 0; for (const l of wrap(s, z, CW - ind)) { need(16); text(l, MX + ind, y + 7, z); y += z * 1.5; } y += o.gap === undefined ? 2 : o.gap; };
   const eq = (s, ref) => { const ls = wrap(s, 10.5, CW - 110); need(ls.length * 16.5); ls.forEach((l, i) => { text(l, MX + (i ? 34 : 20), y + 7.5, 10.5); if (!i && ref) text(ref, MX + CW, y + 7.5, 9, { a: 'right', c: '#444' }); y += 16.5; }); };
   /* cols：[標題, 寬比例, 對齊] */
@@ -1143,7 +1145,7 @@ function layout(g, logo, info) {
     put({ s: '本計算書未含接頭、梯段、錨定、結構體與基礎檢核；使用前應由專業技師複核。', x: PW / 2, y: 810, z: 8.5, a: 'center', c: '#333' });
     for (const o of pages[i]) if (o.line) { g.strokeStyle = o.c || '#000'; g.lineWidth = o.w; g.beginPath(); g.moveTo(o.line[0], o.line[1]); g.lineTo(o.line[2], o.line[3]); g.stroke(); } else put(o);
   };
-  return { h1, h2, p, eq, table, kv, draw, pages, paint, gap: v => { y += v; } };
+  return { h1, h2, p, eq, table, kv, draw, pages, paint, log, gap: v => { y += v; } };
 }
 function compose(d, b, items, r, info) {
   const s = r.site, w = r.wind, e = r.eq, sp = e.sp, bx = b.type.bx / 1000, dt = info.date || new Date(), C = w.c, terr = { A: '大城市市中心', B: '市郊、小市鎮', C: '平坦開闊、海岸' }[s.terrain], V = C.I * C.r * s.V10, n = b.floorsZ.length - 1;
@@ -1172,7 +1174,7 @@ function compose(d, b, items, r, info) {
   if (s.faults.length) d.p('對應斷層：' + s.faults.map(k => root.LadderLoads.FAULTS[k][0]).join('；') + '。' + (s.rs ? '' : '距離為使用者自行填寫。'), { z: 9.5 }); if (s.rs) d.p('工址到各斷層地表跡線的最短水平距離：' + s.faults.map((k, i) => `${root.FaultLines.dist(k, s.loc.lon, s.loc.lat)[1]} ${f(s.rs[i])} km`).join('；') + '。由工址座標自動計算，斷層位置採經濟部地質調查及礦業管理中心公開資料（地質雲）。', { z: 9.5 });
   d.p('設計依據：(1) 建築物耐風設計規範及解說（104 年）；(2) 建築物耐震設計規範及解說（113 年）' + '；(3) 鋼結構容許應力設計法規範及解說' + (tie ? '；(4) CNS 4750 鋼管施工架（103 年）；(5) 營造安全衛生設施標準（勞動部，民國 115 年 6 月 30 日修正）。' : '。'), { z: 9.5 });
   d.table([['式', 1], ['載重組合', 2.6, 'left'], ['D', .9, 'right'], ['L', .9, 'right'], ['W', 1, 'right'], ['E', .9, 'right'], ['本計算書用途', 3.4, 'left']], root.LadderLoads.COMBOS.map(c => [c.no, c.t, f(c.D), f(c.L), c.W ? '±' + f(c.W, 4) : '—', c.E ? '±' + f(c.E) : '—', c.L ? '承載力' : '承載力、壁連座、抗傾']), { cap: '載重組合（鋼結構容許應力設計法規範 2.2 節）：' });
-  d.p('D 為靜載重，L 為活載重，W 為風力，E 為地震力（α_{y} 取 1.0）。風力與地震力不同時考慮。', { z: 9.5 });
+  d.p('D 為靜載重，L 為活載重，W 為風力，E 為地震力（α_{y} 取 1.0）。風力與地震力不同時考慮。各章符號的意義見附錄。', { z: 9.5 });
   d.h1('三、風力計算');
   d.p('爬梯視為一個整體，不分層計算：全高採頂部的設計風速壓 q(h)，結果偏保守。');
   d.h2('3.1 設計風速壓');
@@ -1261,7 +1263,7 @@ function compose(d, b, items, r, info) {
     d.table([['作用力', 2.4, 'left'], ['傾倒力矩 M', 1.7, 'right'], ['自重 M_{r}', 1.4, 'right'], ['壁連座 RΣz', 1.6, 'right'], ['補強前', 1.1, 'right'], ['補強後', 1.1, 'right'], ['判定', .8]], tie.ot.map(x => [x.name, f0(x.M), f0(x.Mr), f0(x.Mt), f(x.FS0), f(x.FS), x.FS >= X.FS_OT ? 'OK' : 'NG']), { cap: '單位：kgf·m' });
     d.h2('5.5 錨定需求與施工要求');
     const Nm = Math.max(...tie.lv.map(x => x.N)), Sm = Math.max(...tie.lv.map(x => x.S));
-    [`每支直拉錨定應能承受拉、壓力 ${f0(Nm)} kgf；每支斜拉錨定應能同時承受拉力 ${f0(Sm * Math.SQRT1_2)} kgf 與剪力 ${f0(Sm * Math.SQRT1_2)} kgf。錨定與結構體強度應另行檢核。`, '壁連座應符合 CNS 4750，並提出試驗證明；扣鎖須能確實鎖固於 60.2 mm 立柱。', '斜拉壁連座與錨定零件的夾角，超出 CNS 4750 壓縮試驗的 165° 條件，採用前應由廠商確認該角度的強度。', '壁連座應裝於靠近圓盤節點的立柱上，隨爬梯搭設同步安裝，拆除時由上而下，不得提前拆除。'].forEach((t, i) => d.p(`${i + 1}. ${t}`));
+    [`每支直拉錨定應能承受拉、壓力 ${f0(Nm)} kgf；每支斜拉錨定應能同時承受拉力 ${f0(Sm * Math.SQRT1_2)} kgf 與剪力 ${f0(Sm * Math.SQRT1_2)} kgf。`, '壁連座應符合 CNS 4750；扣鎖須能確實鎖固於 60.2 mm 主架。', '壁連座應隨爬梯搭設同步安裝，拆除時由上而下，不得提前拆除。'].forEach((t, i) => d.p(`${i + 1}. ${t}`));
   }
   { const { POST, JACK } = Fr, W0 = cp.w, wp = cp.all.filter(x => x.k === 'post'), jk = cp.all.filter(x => x.k === 'jack');
     d.h1(`${ch[0]}、爬梯容許承載力檢核`);
@@ -1300,6 +1302,43 @@ function compose(d, b, items, r, info) {
   if (tie) d.p(`壁連座各道高度合計：Σz = ${tie.zs.length > 1 ? tie.zs.map(z => f(z)).join(' + ') + ' = ' : ''}${f(tie.sz)} m（用於 5.4 節抗傾強度）。`);
   d.h1(`${ch[2]}、使用條件`, 230);
   ['架體未包覆防塵網、帆布或廣告布。如有包覆，風力會大幅增加，本計算書不適用。', '活載重不得超過設計值，並應標示於爬梯入口。強風時應停止使用並淨空。', `本計算書未檢核底部滑動。分析假設底座無水平位移，底座應確實固定${tie ? `，底部水平反力 ${f0(tie.base)} kgf（已乘載重係數）` : ''}。`, '承載力以圖面材質與尺寸計算，只檢核立柱與下調整座，未檢核橫桿、斜桿，也未計插銷、圓盤、鎖扣等接頭與梯段本身的強度；廠商試驗的容許值較低時，應採廠商值。', '兩側剖面須藉樓梯平台與橫桿共同受力，梯段應確實扣鎖。', '工址、地況、地盤分類及斷層距離由使用者選定，應依現場與鑽探資料確認。', '模型中已刪除的構件不計入重量、受風面積與構架分析。', '基本自然頻率、週期採規範經驗式，未作動力分析。'].forEach((t, i) => d.p(`${i + 1}. ${t}`));
+  appendix(d, b, tie, sec, terr, s);
+}
+/* 附錄：[符號, 意義, 單位, 限定節次]；只列出計算書中實際出現的符號 */
+const TOK = /[A-Za-z\u0370-\u03ff]+(?:[_^]\{[^}]*\})*′?/g;
+const SYMBOLS = (tie, sec) => [
+  ['載重與基本資料', [1, 2], [
+    ['D', '靜載重（爬梯自重與附加靜載重）', 'kgf'], ['L', '活載重', 'kgf'], ['W', '載重組合中為風力；「靜載重 W」為爬梯總重量', 'kgf'], ['E', '地震力', 'kgf'], ['h', '主架頂高度，自底部起算', 'm'],
+    ['V_{10}', '基本設計風速：地況 C、離地 10 m、回歸期 50 年的 10 分鐘平均風速', 'm/s', , 'V_{10}(C)'], ['K_{zt}', '地形係數', '—'], ['I', '用途係數（風力、地震力分別取值）', '—'], ['α_{y}', '起始降伏地震力放大倍數', '—'], ['KL', '立柱有效長度；KL / r 為長細比', 'cm'], ['r', '立柱斷面迴轉半徑', 'cm']]],
+  ['風力計算', [3], [
+    ['q', '高度 h 處的設計風速壓', 'kgf/m^{2}', , 'q(h)'], ['K', '高度 h 處的風速壓地況係數', '—', , 'K(h)'], ['V', '換算 10 年回歸期的設計風速', 'm/s'], ['z_{g}', '梯度高度', 'm'], ['α', '平均風速隨高度變化的指數', '—'],
+    ['f_{n}', '基本自然頻率', 'Hz'], ['G', '陣風反應因子採用值', '—'], ['G_{f}', '柔性建築物的陣風反應因子', '—'], ['β', '阻尼比', '—'], ['z', '等效高度', 'm', /3\.2/], ['z_{min}', '等效高度的最小值', 'm'], ['I_{z}', '高度 z 處的紊流強度', '—'], ['L_{z}', '高度 z 處的紊流積分尺度', 'm'], ['V_{z}', '高度 z 處的平均風速', 'm/s'], ['g_{R}', '共振反應尖峰因子', '—'], ['Q', '背景反應', '—'], ['R', '共振反應因子', '—'],
+    ['C_{f}', '風力係數', '—'], ['C', '圓管構件的風力係數修正係數（表 2.15 註 (2)）', '—', /3\.3/], ['φ', '實體率：迎風面架體面積 ÷ 迎風面輪廓面積', '—'],
+    ['F', '整體風力', 'kgf'], ['A_{f}', '迎風面架體面積', 'm^{2}'], ['A_{s}', '樓梯受風面積', 'm^{2}'], ['A_{r}', '扶手受風面積', 'm^{2}'], ['z_{F}', '風力合力高度，自底部起算', 'm'], ['M', '風力對底部的傾倒力矩', 'kgf·m']]],
+  ['地震力計算', [4], [
+    ['T', '基本振動週期', 's'], ['S_{s}^{D}', '震區短週期設計水平譜加速度係數', '—'], ['S_{1}^{D}', '震區一秒週期設計水平譜加速度係數', '—'], ['F_{a}', '短週期工址放大係數', '—'], ['F_{v}', '一秒週期工址放大係數', '—', /4\.1/], ['S_{DS}', '工址短週期設計水平譜加速度係數', '—'], ['S_{D1}', '工址一秒週期設計水平譜加速度係數', '—'], ['T_{0}^{D}', '短週期與中週期的分界週期', 's'], ['S_{aD}', '工址設計水平譜加速度係數', '—'],
+    ['R', '結構系統韌性容量', '—'], ['R_{a}', '結構系統容許韌性容量', '—'], ['F_{u}', '結構系統地震力折減係數', '—'], ['(S_{aD}/F_{u})_{m}', '修正後的 S_{aD} / F_{u}', '—'], ['α_{y}', '起始降伏地震力放大倍數', '—'], ['I', '地震用途係數', '—', /4\.3/], ['W', '爬梯總重量', 'kgf'], ['V', '設計水平總橫力', 'kgf'], ['V^{*}', '避免中小度地震時降伏的設計水平總橫力', 'kgf'], ['F_{t}', '頂部外加集中橫力', 'kgf'], ['M', '地震力對底部的傾倒力矩', 'kgf·m'], ['F_{v}', '垂直地震力', 'kgf', /4\.5/]]],
+  ...(tie ? [['壁連座補強與抗傾檢核', [5], [
+    ['P_{a}', '單支壁連座容許軸力', 'kgf'], ['L', '靠牆面的柱距', 'm'], ['D', '垂直牆面的柱距', 'm'], ['F', '整體風力（同 3.5 節）', 'kgf'], ['w_{n}', '垂直牆面的均布風力，已乘載重係數', 'kgf/m'], ['w_{p}', '平行牆面的均布風力，已乘載重係數', 'kgf/m'], ['w', '均布風力，代表 w_{n} 或 w_{p}', 'kgf/m'],
+    ['i', '壁連座編號，由下往上', '—'], ['n', '壁連座道數', '—'], ['s_{i}', '第 i 道與其下方支承的間距', 'm'], ['s_{c}', '頂部懸臂長度', 'm'], ['z_{n}', '最上一道壁連座的高度', 'm'], ['M_{0}', '底部鉸支承的彎矩，等於 0', 'kgf·m'], ['M_{i}', '第 i 道支承處的彎矩', 'kgf·m'], ['M_{n}', '最上一道支承處的彎矩', 'kgf·m'], ['R_{i}', '第 i 道支承的水平反力', 'kgf'], ['R_{n}', '最上一道支承的水平反力', 'kgf'],
+    ['H_{n}', '一道壁連座承受的垂直牆面水平反力', 'kgf'], ['H_{p}', '一道壁連座承受的平行牆面水平反力', 'kgf'], ['N', '單支直拉壁連座軸力', 'kgf', /5\.3/], ['S', '單支斜拉壁連座軸力', 'kgf'], ['φ', '實體率（同 3.3 節）', '—'], ['R', '一道壁連座的容許抵抗力', 'kgf', /5\.4/], ['Σz', '各道壁連座距底部高度的合計', 'm'], ['M_{r}', '自重的抗傾力矩', 'kgf·m'], ['M', '傾倒力矩，已乘載重係數', 'kgf·m', /5\.4/]]]] : []),
+  ['爬梯容許承載力檢核', [sec], [
+    ['D', `鋼管外徑（${sec}.3 節起的 D + L 為靜載重）`, 'mm', /\.1/], ['t', '鋼管壁厚', 'mm', /\.1/], ['A', '斷面積', 'cm^{2}', /\.1/], ['S', '斷面模數', 'cm^{3}', /\.1/], ['r', '斷面迴轉半徑', 'cm', /\.1/], ['F_{y}', '鋼材降伏應力', 'kgf/cm^{2}'], ['E', '鋼材彈性模數，2.04 × 10^{6}', 'kgf/cm^{2}'], ['EI', '撓曲剛度，I 為斷面慣性矩', 'kgf·cm^{2}'],
+    ['P', '單柱壓力', 'kgf'], ['P_{cr}', '單柱彈性挫屈載重', 'kgf'], ['KL', '有效長度，K 為有效長度係數', 'm、cm'], ['C_{c}', '彈性與非彈性挫屈的分界長細比', '—'], ['P_{a}', '單柱（立柱或調整座）容許壓力', 'kgf'], ['F_{a}', '容許軸壓應力', 'kgf/cm^{2}'], ['F_{b}', '容許彎曲應力', 'kgf/cm^{2}'], ['f_{a}', '軸向應力', 'kgf/cm^{2}'], ['f_{b}', '彎曲應力', 'kgf/cm^{2}'], ['F_{e}′', '尤拉挫屈應力除以安全係數', 'kgf/cm^{2}'], ['C_{m}', '彎矩修正係數', '—'], ['L', '活載重', 'kgf', /\.3/], ['N', '構件軸力，負值為拉力', 'kgf', /\.4/], ['M', '構件彎矩', 'kgf·m', /\.4/]]],
+];
+function appendix(d, b, tie, sec, terr, s) {
+  const secs = d.log.map(x => ({ ...x, tok: new Set(x.s.replace(/[A-Z]\d{4,}[A-Z]?/g, ' ').match(TOK) || []) })), all = secs.map(x => x.s).join(' '), cols = [['符號', 1.5, 'left'], ['意義', 6.2, 'left'], ['單位', 1.5], ['首見', 1.2]], P = root.Ladder.PARTS;
+  d.h1('附錄　符號與代碼說明', 690);
+  d.p('下表依章節分組，列出本計算書使用的符號。同一符號在不同章節可能代表不同意義，以所屬章節的說明為準；後面章節未重複列出者，與前面相同。「—」表示無單位。', { z: 9.5 });
+  SYMBOLS(tie, sec).forEach(([name, ch, list], k) => {
+    const rows = list.map(([sym, mean, unit, only, show]) => { const at = secs.find(x => ch.includes(x.ch) && (!only || only.test(x.id)) && (sym[0] === '(' ? x.s.includes(sym) : x.tok.has(sym))); return at && [show || sym, mean, unit, at.id]; }).filter(Boolean);
+    d.table(cols, rows, { h: 14, cap: `附表 ${k + 1}　${name}` });
+  });
+  const has = c => all.includes(c), faces = [['1、2', `垂直長向（${b.type.bx / 1000} m）的兩個端面`], ['A、B', '垂直短向（1.5 m）的兩個側面']];
+  d.table([['代碼', 2.6, 'left'], ['意義', 7.8, 'left']], [
+    ...Object.keys(P).filter(c => !P[c].nocode && has(c)).map(c => [c, `${P[c].name}${P[c].spec ? '，' + P[c].spec : ''}`]),
+    ...faces.map(([c, t]) => [`剖面 ${c}`, t]), [`地況 ${s.terrain}`, terr], ['STK 500、STK 400', '主架、下調整座的鋼管材質（CNS 4435）'], ['∅、t（如 60.2 × 3.2t）', '鋼管外徑、壁厚，單位 mm'], ['N、tf（單位）', `牛頓、公噸力；${tie ? '5.1 節與' : ''}材料強度的 N 為牛頓，不是軸力`], ['π、max( )', '圓周率、取括號內的最大值'], ['式、表', '所引用規範的公式與表格編號'], ['OK、NG', '檢核符合、不符合'],
+  ], { h: 14, cap: '附表 ' + (SYMBOLS(tie, sec).length + 1) + '　代碼' });
 }
 async function pdf(b, r, info = {}, items = b.items) {
   const Q = root.LadderQty, logo = new Image(); logo.src = 'data:image/png;base64,' + Q.LOGO; await logo.decode();
