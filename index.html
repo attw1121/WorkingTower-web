@@ -48,7 +48,7 @@ main{position:relative;min-width:0;overflow:hidden}canvas{position:absolute;inse
  <div class="f" id="fE"><label for="ext">下調整座伸出量 <b id="extV"></b></label><input id="ext" type="range" min="50" max="500" step="5" value="100"></div>
  <div id="msg" role="status"></div>
  <h2>產生結果</h2><dl id="sum"></dl>
- <h2>匯出</h2><div class="btns"><button class="pri" id="xCad">另存 CAD 圖面</button><button class="pri" id="xDpdf">匯出圖面PDF</button><button class="pri" id="xQty">匯出材料數量Excel表</button><button class="pri" id="xPdf">匯出材料數量表PDF</button><button class="pri" id="xCalc">匯出風力地震力計算書PDF</button><button id="xPng">畫面 PNG</button></div><small class="sub" id="cadMsg" role="status">CAD 圖面含平面圖與四個剖面、標註及料號，存成 DXF，可用 AutoCAD 開啟再另存 DWG。</small><small class="sub">網頁版本：2026-12-24 09:59</small>
+ <h2>匯出</h2><div class="btns"><button class="pri" id="xCad">另存 CAD 圖面</button><button class="pri" id="xDpdf">匯出圖面PDF</button><button class="pri" id="xQty">匯出材料數量Excel表</button><button class="pri" id="xPdf">匯出材料數量表PDF</button><button class="pri" id="xCalc">匯出風力地震力計算書PDF</button><button id="xPng">畫面 PNG</button></div><small class="sub" id="cadMsg" role="status">CAD 圖面含平面圖與四個剖面、標註及料號，存成 DXF，可用 AutoCAD 開啟再另存 DWG。</small><small class="sub">網頁版本：2026-12-24 16:28</small>
  <div class="sub" id="qNow" hidden><span></span> <button type="button" id="qEdit">修改表頭資料</button></div>
  <h2>料表</h2><div class="f"><span class="lab">哲管規格</span><div class="seg"><label><input type="radio" name="pin" value="SL-36" checked><span>SL-36</span></label><label><input type="radio" name="pin" value="SL-45A"><span>SL-45A</span></label></div><small class="sub">哲管：每處主架連接處 1 只。爬梯鎖扣：每只爬梯 2 個。</small></div><table><thead><tr><th>料號</th><th>名稱</th><th>數量</th><th>總重 kg</th></tr></thead><tbody id="bom"></tbody></table>
  <div id="goneBox" hidden><h2 id="goneT"></h2><div id="gone"></div><button id="undoAll">全部復原</button></div>
@@ -1159,7 +1159,7 @@ function compose(d, b, items, r, info) {
       ['補強後最小抗傾比（0.7D 組合）', f(Math.min(...tie.ot.map(x => x.FS))), `≥ ${f(X.FS_OT)}`, tie.okM ? 'OK' : 'NG'], ['單支壁連座最大軸力 kgf', f0(tie.worst * tie.Pa), `≤ ${f0(tie.Pa)}`, tie.okF ? 'OK' : 'NG'], ['壁連座最大垂直間距 m', f(tie.spacing), `≤ ${f(X.VMAX)}`, tie.okS ? 'OK' : 'NG']]);
     d.p(tie.ok ? `壁連座配置：${tie.zs.length} 道，${tie.long ? '長邊' : '短邊'}靠牆，每道直拉 ${2 * tie.m} 支、斜拉 ${2 * tie.m} 支，合計 ${2 * tie.qty} 支。詳見第五章。` : '依所選條件，壁連座強度或抗傾檢核仍不足。應縮小垂直間距、改用經試驗證明強度較高的連接構件，或改變支撐方式。');
   }
-  d.table([['爬梯容許承載力檢核', 3.2, 'left'], ['計算值', 2.2, 'right'], ['容許值', 2.2, 'right'], ['判定', 1, 'center']], [['總垂直載重 D + L，kgf', f0(cp.demand), `≤ ${f0(cp.cap)}`, cp.demand <= cp.cap ? 'OK' : 'NG'], ['每層活載重（D + L）kgf', f0(live), `≤ ${f0(Math.max(0, cp.spare))}`, live <= cp.spare ? 'OK' : 'NG'], [`最大應力比（${cp.worst.name}${cp.worst.dir ? '，' + cp.worst.dir : ''}）`, fk(cp.worst.ratio), '≤ 1.00', cp.worst.ratio <= 1 ? 'OK' : 'NG'], ['立柱長細比 KL / r', cp.stable ? f(cp.w.lam, 1) : '不穩定', '≤ 200', cp.slim ? 'OK' : 'NG']]);
+  d.table([['爬梯容許承載力檢核', 3.2, 'left'], ['計算值', 2.2, 'right'], ['容許值', 2.2, 'right'], ['判定', 1, 'center']], [['總垂直載重 D + L，kgf', f0(cp.demand), `≤ ${f0(cp.cap)}`, cp.demand <= cp.cap ? 'OK' : 'NG'], ['每層活載重（D + L）kgf', f0(live), `≤ ${f0(Math.max(0, cp.spare))}`, live <= cp.spare ? 'OK' : 'NG'], [`最大應力比（${cp.worst.name}${cp.worst.dir ? '，' + cp.worst.dir : ''}）`, fk(cp.worst.ratio), '≤ 1.00', cp.worst.ratio <= 1 ? 'OK' : 'NG'], ['立柱長細比 KL / r（鋼結構規範 4.4 節）', cp.stable ? f(cp.w.lam, 1) : '不穩定', '≤ 200', cp.slim ? 'OK' : 'NG']]);
   d.p(cp.ok ? `爬梯承載力足夠，詳見第${tie ? '六' : '五'}章。${cp.up > 0 ? `底座須錨固，抗拔力至少 ${f0(cp.up)} kgf。` : ''}` : !cp.stable ? '模型中的構件不足以形成穩定構架，應補回橫桿、斜桿。' : !cp.slim ? '立柱長細比超過 200，應補足斜桿、橫桿或加密壁連座。' : '爬梯承載力不足，應降低活載重、加密壁連座或加強構架。');
   const mx = Math.max(...r.stab.map(x => x.V)); d.p(`水平力由${r.stab.find(x => x.V === mx).name}控制，設計水平總橫力 ${f0(mx)} kgf。風力與地震力不同時作用。`);
   d.h1('二、設計條件');
@@ -1175,13 +1175,14 @@ function compose(d, b, items, r, info) {
   d.p('設計依據：(1) 建築物耐風設計規範及解說（104 年）；(2) 建築物耐震設計規範及解說（113 年）' + '；(3) 鋼結構容許應力設計法規範及解說' + (tie ? '；(4) CNS 4750 鋼管施工架（103 年）；(5) 營造安全衛生設施標準（勞動部，民國 115 年 6 月 30 日修正）。' : '。'), { z: 9.5 });
   d.table([['式', 1], ['載重組合', 2.6, 'left'], ['D', .9, 'right'], ['L', .9, 'right'], ['W', 1, 'right'], ['E', .9, 'right'], ['本計算書用途', 3.4, 'left']], root.LadderLoads.COMBOS.map(c => [c.no, c.t, f(c.D), f(c.L), c.W ? '±' + f(c.W, 4) : '—', c.E ? '±' + f(c.E) : '—', c.L ? '承載力' : '承載力、壁連座、抗傾']), { cap: '載重組合（鋼結構容許應力設計法規範 2.2 節）：' });
   d.p('D 為靜載重，L 為活載重，W 為風力，E 為地震力（α_{y} 取 1.0）。風力與地震力不同時考慮。各章符號的意義見附錄。', { z: 9.5 });
+  d.p(`規範出處：節次前冠有規範名稱者為該規範的節次，其餘為本計算書的節次。未冠名稱的式、表編號，第三章為耐風規範，第四章為耐震規範，第${tie ? '六' : '五'}章為鋼結構容許應力設計法規範（簡稱鋼結構規範）。`, { z: 9.5 });
   d.h1('三、風力計算');
   d.p('爬梯視為一個整體，不分層計算：全高採頂部的設計風速壓 q(h)，結果偏保守。');
   d.h2('3.1 設計風速壓');
-  d.eq(`q(h) = 0.06 K(h) K_{zt} [I V_{10}(C)]^{2}`, '式 2.6'); d.eq(C.r === 1 ? `I V_{10}(C) = ${f(C.I, 1)} × ${s.V10} = ${f(V)} m/s` : `V = ${C.r} × ${s.V10} = ${f(V)} m/s（10 年回歸期，I = 1.0）`, C.r === 1 ? '' : '6.2 節解說');
+  d.eq(`q(h) = 0.06 K(h) K_{zt} [I V_{10}(C)]^{2}`, '式 2.6'); d.eq(C.r === 1 ? `I V_{10}(C) = ${f(C.I, 1)} × ${s.V10} = ${f(V)} m/s` : `V = ${C.r} × ${s.V10} = ${f(V)} m/s（10 年回歸期，I = 1.0）`, C.r === 1 ? '' : '耐風規範 6.2 節解說');
   d.eq(`K(h) = 2.774 (h / z_{g})^{2α}；地況 ${s.terrain}：α = ${w.t.a}，z_{g} = ${w.t.zg} m`, '式 2.7、表 2.2'); d.eq(`K(h) = 2.774 × (${f(Math.max(w.h, 5))} / ${w.t.zg})^{${f(2 * w.t.a)}} = ${f(w.K, 3)}${w.h < 5 ? '（h 未達 5 m，以 5 m 計）' : ''}`); d.eq(`q(h) = 0.06 × ${f(w.K, 3)} × ${f(s.Kzt)} × ${f(V)}^{2} = ${f(w.q, 1)} kgf/m^{2}`);
   d.h2('3.2 陣風反應因子');
-  const g = wx.g, g2 = wy.g; d.eq(`f_{n} = 22.86 / h = 22.86 / ${f(w.h)} = ${f(g.fn)} Hz`, '2.7 節解說');
+  const g = wx.g, g2 = wy.g; d.eq(`f_{n} = 22.86 / h = 22.86 / ${f(w.h)} = ${f(g.fn)} Hz`, '耐風規範 2.7 節解說');
   if (!g.flex) d.p('f_{n} ≥ 1 Hz，屬普通建築物，取 G = 1.88。', { ind: 20 });
   else { d.p('f_{n} < 1 Hz，屬柔性建築物，依式 2.13～2.19 計算 G_{f}，且不小於 1.88；鋼構造阻尼比 β = 0.01。', { ind: 20 }); d.eq(`z = max(0.6h, z_{min}) = ${f(g.z)} m，I_{z} = ${f(g.Iz, 3)}，L_{z} = ${f(g.Lz, 1)} m，V_{z} = ${f(g.Vz)} m/s，g_{R} = ${f(g.gR)}`); d.eq(`風沿長向：Q = ${f(g.Q, 3)}，R = ${f(g.R, 3)}，G_{f} = ${f(g.Gf, 3)}`, '式 2.13'); d.eq(`風沿短向：Q = ${f(g2.Q, 3)}，R = ${f(g2.R, 3)}，G_{f} = ${f(g2.Gf, 3)}`, '式 2.13'); d.p('f_{n} 以獨立站立的經驗式估算；設置壁連座後振動會減小，此處未折減。', { ind: 20, z: 9.5 }); }
   d.h2('3.3 風力係數');
@@ -1193,9 +1194,9 @@ function compose(d, b, items, r, info) {
   d.h2('3.5 整體風力');
   d.eq('F = q(h) G (C_{f} A_{f} + 2.0 A_{s} + 1.2 A_{r})'); d.p(`A_{f}、A_{s}、A_{r} 為全高的架體、樓梯、扶手面積。風速壓沿全高視為均布，合力高度 z_{F} = h / 2 = ${f(w.h)} / 2 = ${f(wx.he)} m，兩個方向相同。`, { ind: 20, z: 9.5 });
   d.table([['風向', 2.2, 'left'], ['q(h)', 1.1, 'right'], ['G', .9, 'right'], ['C_{f}', 1, 'right'], ['A_{f} m^{2}', 1.2, 'right'], ['A_{s} m^{2}', 1.2, 'right'], ['A_{r} m^{2}', 1.2, 'right'], ['F kgf', 1.3, 'right'], ['z_{F} m', 1.1, 'right'], ['M = F z_{F}', 1.4, 'right']], w.dirs.map(q => [nm(q), f(w.q, 1), f(q.g.G), f(q.Cf, 3), f(q.Af, 3), f(q.As, 3), f(q.Ar, 3), f0(q.F), f(q.he), f0(q.M)]), { cap: '單位：q(h) 為 kgf/m^{2}，M 為 kgf·m' });
-  d.p(`斜向風：表 2.15 註 (4) 規定，風斜吹時塔體風力乘 1.0 + 0.75φ，沿對角線作用。上列風力分別乘 ${f(wx.diag, 3)}（長向）與 ${f(wy.diag, 3)}（短向），較大值約 ${f0(Math.max(wx.F * wx.diag, wy.F * wy.diag))} kgf。` + (tie ? '壁連座與承載力檢核均已計入。' : '承載力檢核已計入。'));
+  d.p(`斜向風：耐風規範表 2.15 註 (4) 規定，風斜吹時塔體風力乘 1.0 + 0.75φ，沿對角線作用。上列風力分別乘 ${f(wx.diag, 3)}（長向）與 ${f(wy.diag, 3)}（短向），較大值約 ${f0(Math.max(wx.F * wx.diag, wy.F * wy.diag))} kgf。` + (tie ? '壁連座與承載力檢核均已計入。' : '承載力檢核已計入。'));
   d.h1('四、地震力計算');
-  d.p('耐震規範 11.2 節規定施工中的臨時結構物亦應考慮耐震。回歸期雖可縮短，此處保守採用 475 年設計地震，不折減。爬梯以斜撐構架抵抗側力，比照 5.3 節「相似於建築結構之雜項工作物結構」，依式 2-3 計算。');
+  d.p('耐震規範 11.2 節規定施工中的臨時結構物亦應考慮耐震。回歸期雖可縮短，此處保守採用 475 年設計地震，不折減。爬梯以斜撐構架抵抗側力，比照該規範 5.3 節「相似於建築結構之雜項工作物結構」，依式 2-3 計算。');
   d.h2('4.1 設計譜加速度');
   d.eq(`T = 0.050 h^{3/4} = 0.050 × ${f(e.h)}^{0.75} = ${f(e.T, 3)} s`, '式 2-9');
   if (sp.basin) d.eq(`${zone}：S_{DS} = 0.6，T_{0}^{D} = ${f(sp.T0)} s`, '表 2-6(c)');
@@ -1211,12 +1212,12 @@ function compose(d, b, items, r, info) {
   d.h2('4.3 最小設計水平總橫力');
   d.eq(`V = I / (1.4 α_{y}) × (S_{aD}/F_{u})_{m} × W`, '式 2-3'); d.eq(`　 = ${f(e.I)} / (1.4 × ${f(e.ay, 1)}) × ${f(e.d.m, 3)} × ${f(e.W, 1)} = ${f(e.V, 1)} kgf（${f(e.C, 3)} W）`);
   d.eq(`中小度地震：V^{*} = I F_{u} / (${e.k} α_{y}) × (S_{aD}/F_{u})_{m} × W = ${f(e.Vs, 1)} kgf（${f(e.Cs, 3)} W）`, sp.basin ? '式 2-13b' : '式 2-13a'); if (sp.near) d.p('V^{*} 依規定不計近斷層效應，以表 2-1 的係數計算。', { ind: 20, z: 9.5 });
-  d.eq(`取大值：V = ${f(e.Vd, 1)} kgf，兩個水平方向相同`); d.p('依 5.1 節，僅須以回歸期 475 年的設計地震力計算，不另計最大考量地震。', { ind: 20, z: 9.5 });
+  d.eq(`取大值：V = ${f(e.Vd, 1)} kgf，兩個水平方向相同`); d.p('依耐震規範 5.1 節，僅須以回歸期 475 年的設計地震力計算，不另計最大考量地震。', { ind: 20, z: 9.5 });
   d.h2('4.4 整體作用高度');
   d.p('爬梯重量沿高度大致均勻，地震力依式 2-15 成倒三角形分布，合力作用於 2h/3，不分層計算。');
   d.eq(e.Ft ? `T > 0.7 s：F_{t} = 0.07TV ≤ 0.25V，取 ${f(e.Ft, 1)} kgf 加於頂部` : 'T ≤ 0.7 s，F_{t} = 0', '式 2-14'); d.eq(`M = ${e.Ft ? `(V − F_{t}) × 2h/3 + F_{t} h` : `V × 2h/3 = ${f(e.Vd, 1)} × 2 × ${f(e.h)} / 3`} = ${f0(e.M)} kgf·m，作用高度 ${f(e.he)} m`, '式 2-15');
   d.h2('4.5 垂直地震力');
-  d.eq(`F_{v} = ${sp.near ? '0.80 S_{DS} I / (3α_{y})' : '0.40 S_{DS} I / (2α_{y})'} × W = ${f(e.kv, 3)} × ${f(e.W, 1)} = ${f(e.Fv, 1)} kgf（向上或向下）`, '2.18 節解說');
+  d.eq(`F_{v} = ${sp.near ? '0.80 S_{DS} I / (3α_{y})' : '0.40 S_{DS} I / (2α_{y})'} × W = ${f(e.kv, 3)} × ${f(e.W, 1)} = ${f(e.Fv, 1)} kgf（向上或向下）`, '耐震規範 2.18 節解說');
   const ch = tie ? ['六', '七', '八'] : ['五', '六', '七'], sec = tie ? 6 : 5;
   if (tie) {
     const { L, D } = tie, c = tie.lv.reduce((a, x) => x.ratio > a.ratio ? x : a), u = tie.m;
@@ -1248,18 +1249,18 @@ function compose(d, b, items, r, info) {
       d.p(`(3) 軸力最大的一道為第 ${i} 道（第 ${c.floor} 層，高度 ${f(c.z)} m）${n > 1 ? `，由${ct ? '連續' : '簡支'}梁控制` : '，兩種分析結果相同'}：`);
       d.eq(`R_{${i}} / w = ` + (i < n ? `(${f(V.s[i])} + ${f(V.s[i + 1])}) / 2 + ${df(m[i - 1], m[i])} / ${f(V.s[i])} + ${df(m[i + 1], m[i])} / ${f(V.s[i + 1])}` : `${f(V.s[i])} / 2 + ${f(V.c)} + ${df(m[i - 1], m[i])} / ${f(V.s[i])}`) + ` = ${sg((ct ? V.cont : V.simple)[i])}`);
       d.eq(`H_{n} = ${f(V.use[i], 3)} × ${f(tie.qn)} = ${f0(c.Wn)} kgf；H_{p} = ${f(V.use[i], 3)} × ${f(tie.qp)} = ${f0(c.Wp)} kgf`);
-      d.eq(`斜向風：H_{n} = H_{p} = max(${f0(c.Wn)} × ${f(tie.wn.diag, 3)}，${f0(c.Wp)} × ${f(tie.wp.diag, 3)}) × cos 45° = ${f0(c.Wd)} kgf`, '表 2.15 註 (4)');
+      d.eq(`斜向風：H_{n} = H_{p} = max(${f0(c.Wn)} × ${f(tie.wn.diag, 3)}，${f0(c.Wp)} × ${f(tie.wp.diag, 3)}) × cos 45° = ${f0(c.Wd)} kgf`, '耐風規範表 2.15 註 (4)');
       d.eq(`地震力：0.8E 依線性分布，同法求得 ${f0(c.E)} kgf`);
       d.p('(4) 單支壁連座軸力：');
     }
     d.eq(`直拉：N = H_{n} / ${2 * u} + H_{p} |D − L| / (2L) / ${u} = H_{n} / ${2 * u} + ${f(tie.tor / u, 3)} H_{p}`); d.eq(`斜拉：S = H_{p} / (${2 * u} cos 45°) = ${f(1 / (2 * u * Math.SQRT1_2), 3)} H_{p}`);
-    d.p(`H_{n}、H_{p} 為垂直、平行牆面的反力，已乘載重係數（1.25W 或 0.8E，式 2.2-4、2.2-5）。斜向風取兩方向風力乘 1.0 + 0.75φ 後的大值，分解為 H_{n} = H_{p}；地震力取一方向 100% 加另一方向 30%。`, { z: 9.5 });
+    d.p(`H_{n}、H_{p} 為垂直、平行牆面的反力，已乘載重係數（1.25W 或 0.8E，鋼結構規範式 2.2-4、2.2-5）。斜向風取兩方向風力乘 1.0 + 0.75φ 後的大值，分解為 H_{n} = H_{p}；地震力取一方向 100% 加另一方向 30%。`, { z: 9.5 });
     d.table([['垂直風 H_{n}', 1.4, 'right'], ['平行風 H_{p}', 1.4, 'right'], ['斜向風 H_{n}=H_{p}', 1.7, 'right'], ['地震力', 1.1, 'right'], ['直拉 N', 1.1, 'right'], ['斜拉 S', 1.1, 'right'], ['軸力／P_{a}', 1.2, 'right'], ['判定', .8]], [[f0(c.Wn), f0(c.Wp), f0(c.Wd), f0(c.E), f0(c.N), f0(c.S), f(c.ratio), c.ratio <= 1 ? 'OK' : 'NG']], { cap: `第 ${tie.lv.indexOf(c) + 1} 道（軸力最大）。單位：kgf；N、S 為各載重情況的單支最大軸力（拉或壓）` });
     const pn = c.N >= c.S, q = (pn ? c.Nc : c.Sc)[1], P = pn ? c.N : c.S;
     d.eq(`最不利：第 ${c.floor} 層，${(pn ? c.Nc : c.Sc)[0]}，${pn ? `N = ${f0(q.Hn)} / ${2 * u} + ${f(tie.tor / u, 3)} × ${f0(q.Hp)}` : `S = ${f(1 / (2 * u * Math.SQRT1_2), 3)} × ${f0(q.Hp)}`} = ${f0(P)} kgf ${tie.okF ? '≤' : '>'} P_{a} = ${f0(tie.Pa)} kgf，${tie.okF ? 'OK' : 'NG'}`);
     d.h2('5.4 抗傾強度');
-    d.p(`對爬梯底部外緣取力矩。每道容許抵抗力：垂直牆面 R = ${2 * u}P_{a} = ${f0(tie.capN)} kgf；平行牆面依 5.3 節公式，直拉或斜拉先達 P_{a} 時 R = ${f0(tie.capP)} kgf。各道高度合計 Σz = ${f(tie.sz)} m。`);
-    d.eq(`抗傾比 = (M_{r} + R Σz) / M ≥ ${f(X.FS_OT, 1)}`, '式 2.2-4、2.2-5'); d.p('M 以 1.25W 或 0.8E 計，M_{r} 以 0.7D 計，地震時並扣除 0.8 倍向上的垂直地震力。規定值 1.2 為設計採用值。', { ind: 20, z: 9.5 });
+    d.p(`對爬梯底部外緣取力矩。每道容許抵抗力：垂直牆面 R = ${2 * u}P_{a} = ${f0(tie.capN)} kgf；平行牆面依本計算書 5.3 節公式，直拉或斜拉先達 P_{a} 時 R = ${f0(tie.capP)} kgf。各道高度合計 Σz = ${f(tie.sz)} m。`);
+    d.eq(`抗傾比 = (M_{r} + R Σz) / M ≥ ${f(X.FS_OT, 1)}`, '鋼結構規範式 2.2-4、2.2-5'); d.p('M 以 1.25W 或 0.8E 計，M_{r} 以 0.7D 計，地震時並扣除 0.8 倍向上的垂直地震力。規定值 1.2 為設計採用值。', { ind: 20, z: 9.5 });
     d.table([['作用力', 2.4, 'left'], ['傾倒力矩 M', 1.7, 'right'], ['自重 M_{r}', 1.4, 'right'], ['壁連座 RΣz', 1.6, 'right'], ['補強前', 1.1, 'right'], ['補強後', 1.1, 'right'], ['判定', .8]], tie.ot.map(x => [x.name, f0(x.M), f0(x.Mr), f0(x.Mt), f(x.FS0), f(x.FS), x.FS >= X.FS_OT ? 'OK' : 'NG']), { cap: '單位：kgf·m' });
     d.h2('5.5 錨定需求與施工要求');
     const Nm = Math.max(...tie.lv.map(x => x.N)), Sm = Math.max(...tie.lv.map(x => x.S));
@@ -1276,7 +1277,7 @@ function compose(d, b, items, r, info) {
     else {
       d.p('對四個剖面分別作彈性挫屈分析，四柱同時受相同壓力 P，求出整體挫屈載重 P_{cr}，再換算有效長度 KL = π√(EI / P_{cr})。入口未設橫桿、底部未設斜桿的區段均已反映。');
       d.table([['剖面', 1], ['P_{cr} kgf／柱', 1.8, 'right'], ['有效長度 KL m', 1.8, 'right'], ['KL / r', 1.2, 'right'], ['F_{a} kgf/cm^{2}', 1.7, 'right'], ['P_{a} = F_{a}A kgf', 1.9, 'right']], cp.faces.map(q => [q.axis ? (q.pos ? '2' : '1') : (q.pos ? 'B' : 'A'), f0(q.Pcr), f(q.KL / 100), f(q.lam, 1), f0(q.Fa), f0(q.Fa * POST.A)]));
-      const Cc = Fr.Cc(POST.Fy); d.eq(`C_{c} = √(2π^{2}E / F_{y}) = ${f(Cc, 1)}；KL / r = ${f(W0.lam, 1)}（4.4 節上限 200，${cp.slim ? 'OK' : 'NG'}）${W0.lam <= Cc ? '≤' : '>'} C_{c}`); d.eq(W0.lam <= Cc ? 'F_{a} = [1 − (KL/r)^{2} / 2C_{c}^{2}] F_{y} / [5/3 + 3(KL/r) / 8C_{c} − (KL/r)^{3} / 8C_{c}^{3}]' : 'F_{a} = 12π^{2}E / [23 (KL/r)^{2}]', W0.lam <= Cc ? '式 6.3-1' : '式 6.3-2'); d.eq(`　 = ${f0(W0.Fa)} kgf/cm^{2}；立柱 P_{a} = ${f0(W0.Fa)} × ${f(POST.A)} = ${f0(cp.Pp)} kgf`);
+      const Cc = Fr.Cc(POST.Fy); d.eq(`C_{c} = √(2π^{2}E / F_{y}) = ${f(Cc, 1)}`); d.eq(`立柱 KL / r = ${f(W0.lam, 1)} ${cp.slim ? '≤' : '>'} 200（受壓構材長細比上限），${cp.slim ? 'OK' : 'NG'}；且 KL / r ${W0.lam <= Cc ? '≤' : '>'} C_{c}`, '鋼結構規範 4.4 節'); d.eq(W0.lam <= Cc ? 'F_{a} = [1 − (KL/r)^{2} / 2C_{c}^{2}] F_{y} / [5/3 + 3(KL/r) / 8C_{c} − (KL/r)^{3} / 8C_{c}^{3}]' : 'F_{a} = 12π^{2}E / [23 (KL/r)^{2}]', W0.lam <= Cc ? '式 6.3-1' : '式 6.3-2'); d.eq(`　 = ${f0(W0.Fa)} kgf/cm^{2}；立柱 P_{a} = ${f0(W0.Fa)} × ${f(POST.A)} = ${f0(cp.Pp)} kgf`);
       d.eq(`調整座：KL = 2 × ${f(b.opt.ext / 10, 1)} cm，KL / r = ${f(cp.mem.jack.lam, 1)}，F_{a} = ${f0(cp.mem.jack.Fa)} kgf/cm^{2}，P_{a} = ${f0(cp.Pj)} kgf`);
       d.h2(`${sec}.3 整體容許承載力`);
       d.eq(`單柱取較小值 P_{a} = ${f0(cp.Pa)} kgf（${cp.Pj < cp.Pp ? '調整座' : '立柱'}控制）`); d.eq(`整體容許承載力 = 4 × ${f0(cp.Pa)} = ${f0(cp.cap)} kgf`);
@@ -1299,7 +1300,7 @@ function compose(d, b, items, r, info) {
       text(t, MX + CW * (i + .55) / 3, base + 14, 9.5, { a: 'center' }); });
     text(tie ? '粗箭頭為整體合力，細線為沿高度的分布；右側粗線為壁連座，數字為各道距底部的高度' : '粗箭頭為整體合力，細線為沿高度的分布', MX, y0 + 6, 9);
   });
-  if (tie) d.p(`壁連座各道高度合計：Σz = ${tie.zs.length > 1 ? tie.zs.map(z => f(z)).join(' + ') + ' = ' : ''}${f(tie.sz)} m（用於 5.4 節抗傾強度）。`);
+  if (tie) d.p(`壁連座各道高度合計：Σz = ${tie.zs.length > 1 ? tie.zs.map(z => f(z)).join(' + ') + ' = ' : ''}${f(tie.sz)} m（用於本計算書 5.4 節抗傾強度）。`);
   d.h1(`${ch[2]}、使用條件`, 230);
   ['架體未包覆防塵網、帆布或廣告布。如有包覆，風力會大幅增加，本計算書不適用。', '活載重不得超過設計值，並應標示於爬梯入口。強風時應停止使用並淨空。', `本計算書未檢核底部滑動。分析假設底座無水平位移，底座應確實固定${tie ? `，底部水平反力 ${f0(tie.base)} kgf（已乘載重係數）` : ''}。`, '承載力以圖面材質與尺寸計算，只檢核立柱與下調整座，未檢核橫桿、斜桿，也未計插銷、圓盤、鎖扣等接頭與梯段本身的強度；廠商試驗的容許值較低時，應採廠商值。', '兩側剖面須藉樓梯平台與橫桿共同受力，梯段應確實扣鎖。', '工址、地況、地盤分類及斷層距離由使用者選定，應依現場與鑽探資料確認。', '模型中已刪除的構件不計入重量、受風面積與構架分析。', '基本自然頻率、週期採規範經驗式，未作動力分析。'].forEach((t, i) => d.p(`${i + 1}. ${t}`));
   appendix(d, b, tie, sec, terr, s);
