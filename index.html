@@ -48,7 +48,7 @@ main{position:relative;min-width:0;overflow:hidden}canvas{position:absolute;inse
  <div class="f" id="fE"><label for="ext">下調整座伸出量 <b id="extV"></b></label><input id="ext" type="range" min="50" max="500" step="5" value="100"></div>
  <div id="msg" role="status"></div>
  <h2>產生結果</h2><dl id="sum"></dl>
- <h2>匯出</h2><div class="btns"><button class="pri" id="xCad">另存 CAD 圖面</button><button class="pri" id="xDpdf">匯出圖面PDF</button><button class="pri" id="xQty">匯出材料數量Excel表</button><button class="pri" id="xPdf">匯出材料數量表PDF</button><button class="pri" id="xCalc">匯出風力地震力計算書PDF</button><button id="xPng">畫面 PNG</button></div><small class="sub" id="cadMsg" role="status">CAD 圖面含平面圖與四個剖面、標註及料號，存成 DXF，可用 AutoCAD 開啟再另存 DWG。</small><small class="sub">網頁版本：2026-12-24 17:23</small>
+ <h2>匯出</h2><div class="btns"><button class="pri" id="xCad">另存 CAD 圖面</button><button class="pri" id="xDpdf">匯出圖面PDF</button><button class="pri" id="xQty">匯出材料數量Excel表</button><button class="pri" id="xPdf">匯出材料數量表PDF</button><button class="pri" id="xCalc">匯出風力地震力計算書PDF</button><button id="xPng">畫面 PNG</button></div><small class="sub" id="cadMsg" role="status">CAD 圖面含平面圖與四個剖面、標註及料號，存成 DXF，可用 AutoCAD 開啟再另存 DWG。</small><small class="sub">網頁版本：2026-12-28 09:43</small>
  <div class="sub" id="qNow" hidden><span></span> <button type="button" id="qEdit">修改表頭資料</button></div>
  <h2>料表</h2><div class="f"><span class="lab">哲管規格</span><div class="seg"><label><input type="radio" name="pin" value="SL-36" checked><span>SL-36</span></label><label><input type="radio" name="pin" value="SL-45A"><span>SL-45A</span></label></div><small class="sub">哲管：每處主架連接處 1 只。爬梯鎖扣：每只爬梯 2 個。</small></div><table><thead><tr><th>料號</th><th>名稱</th><th>數量</th><th>總重 kg</th></tr></thead><tbody id="bom"></tbody></table>
  <div id="goneBox" hidden><h2 id="goneT"></h2><div id="gone"></div><button id="undoAll">全部復原</button></div>
@@ -372,10 +372,10 @@ function build(opt) {
   const lv = ledgerLevels(n, o.full);
   lv.x0.forEach(k => put('H66150', 0, 0, Z(k), 90)); lv.x1.forEach(k => put('H66150', BAY_X, 0, Z(k), 90));
   lv.y.forEach(k => { put(T.ledger, 0, 0, Z(k)); put(T.ledger, 0, BAY_Y, Z(k)); });
-  /* 短向斜桿 D61515：剖面1 低端在 A 列；剖面2 低端在 B 列；頂部護欄段只設於到達平台側 */
+  /* 短向斜桿 D61515：剖面1 低端在 A 列，拉到最上層；剖面2 低端在 B 列，頂部護欄段只在到達平台側設置 */
   for (let f = 1; f <= n; f++) {
     const k = 3 * f - 1;
-    if (f < n || n % 2 === 1) put('D61515', 0, 0, Z(k), 90, -1);
+    put('D61515', 0, 0, Z(k), 90, -1);
     if (f < n || n % 2 === 0) put('D61515', BAY_X, BAY_Y, Z(k), -90, -1);
   }
   /* 長向斜桿 D61815／D62415：與梯段同向；梯段所在側多一支作護欄 */
