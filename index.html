@@ -48,7 +48,7 @@ main{position:relative;min-width:0;overflow:hidden}canvas{position:absolute;inse
  <div class="f" id="fE"><label for="ext">下調整座伸出量 <b id="extV"></b></label><input id="ext" type="range" min="50" max="500" step="5" value="100"></div>
  <div id="msg" role="status"></div>
  <h2>產生結果</h2><dl id="sum"></dl>
- <h2>匯出</h2><div class="btns"><button class="pri" id="xCad">另存 CAD 圖面</button><button class="pri" id="xDpdf">匯出圖面PDF</button><button class="pri" id="xQty">匯出材料數量Excel表</button><button class="pri" id="xPdf">匯出材料數量表PDF</button><button class="pri" id="xCalc">匯出風力地震力計算書PDF</button><button id="xPng">畫面 PNG</button></div><small class="sub" id="cadMsg" role="status">CAD 圖面含平面圖與四個剖面、標註及料號，存成 DXF，可用 AutoCAD 開啟再另存 DWG。</small><small class="sub">網頁版本：2026-12-24 17:10</small>
+ <h2>匯出</h2><div class="btns"><button class="pri" id="xCad">另存 CAD 圖面</button><button class="pri" id="xDpdf">匯出圖面PDF</button><button class="pri" id="xQty">匯出材料數量Excel表</button><button class="pri" id="xPdf">匯出材料數量表PDF</button><button class="pri" id="xCalc">匯出風力地震力計算書PDF</button><button id="xPng">畫面 PNG</button></div><small class="sub" id="cadMsg" role="status">CAD 圖面含平面圖與四個剖面、標註及料號，存成 DXF，可用 AutoCAD 開啟再另存 DWG。</small><small class="sub">網頁版本：2026-12-24 17:23</small>
  <div class="sub" id="qNow" hidden><span></span> <button type="button" id="qEdit">修改表頭資料</button></div>
  <h2>料表</h2><div class="f"><span class="lab">哲管規格</span><div class="seg"><label><input type="radio" name="pin" value="SL-36" checked><span>SL-36</span></label><label><input type="radio" name="pin" value="SL-45A"><span>SL-45A</span></label></div><small class="sub">哲管：每處主架連接處 1 只。爬梯鎖扣：每只爬梯 2 個。</small></div><table><thead><tr><th>料號</th><th>名稱</th><th>數量</th><th>總重 kg</th></tr></thead><tbody id="bom"></tbody></table>
  <div id="goneBox" hidden><h2 id="goneT"></h2><div id="gone"></div><button id="undoAll">全部復原</button></div>
@@ -1040,12 +1040,12 @@ if (typeof module !== 'undefined') module.exports = API; else root.LadderTies = 
 
 /* 爬梯整體構架分析（檢核式：鋼結構容許應力設計法規範 2.2、4.4、6.3、7.4、8.2、8.3 節）
    立柱連續，橫桿、斜桿兩端鉸接，底部鉸支，壁連座為水平支承。單位 kgf、cm（構件座標 mm）
-   立柱、調整座材質與尺寸取自 DTL.dwg；橫桿、斜桿的尺寸依重量表 */
+   立柱、調整座材質與尺寸取自 DTL.dwg；橫桿、斜桿的尺寸依重量表，材質 STK 500 與載重試驗試體相同（DTL.dwg 標 STK 400） */
 (function (root) {
 'use strict';
 const E = 2.04e6, tube = (D, t, Fy, name) => { const d = D - 2 * t, I = Math.PI / 64 * (D ** 4 - d ** 4) / 1e4, A = Math.PI / 4 * (D * D - d * d) / 100; return { D, t, Fy, name, A, I, S: I / (D / 20), r: Math.sqrt(I / A) }; };
 /* STK 500：Fy 355 N/mm²；STK 400：235 N/mm²。調整座牙深未標示，外徑扣除 4 mm 計 */
-const POST = tube(60.2, 3.2, 3620, 'STK 500'), JACK = tube(44.2, 3, 2396, 'STK 400'), BAR = tube(48.6, 2.3, 2396, 'STK 400');
+const POST = tube(60.2, 3.2, 3620, 'STK 500'), JACK = tube(44.2, 3, 2396, 'STK 400'), BAR = tube(48.6, 2.3, 3620, 'STK 500');
 const Cc = Fy => Math.sqrt(2 * Math.PI ** 2 * E / Fy);
 const Fa = (l, Fy) => { const c = Cc(Fy), k = l / c; return l <= c ? (1 - k * k / 2) * Fy / (5 / 3 + 3 * k / 8 - k ** 3 / 8) : 12 * Math.PI ** 2 * E / (23 * l * l); }, Fe = l => 12 * Math.PI ** 2 * E / (23 * l * l);
 /* 建立一個剖面的平面構架；壓力 P 作用於最高平台以下全長（保守），以上為 0。axis 0：沿 x 的面（y＝pos）；1：沿 y 的面（x＝pos）。sup：水平支承高度 mm */
@@ -1107,6 +1107,8 @@ if (typeof module !== 'undefined') module.exports = API; else root.LadderFrame =
 'use strict';
 const PW = 595, PH = 842, MX = 52, TOP = 92, BOT = 790, CW = PW - 2 * MX, K = '"標楷體","DFKai-SB","BiauKai"', FONT = '"Times New Roman",' + K + ',serif';
 const f = (v, n = 2) => (Math.abs(v) < .5 / 10 ** n ? 0 : v).toLocaleString('en-US', { minimumFractionDigits: n, maximumFractionDigits: n }), f0 = v => f(v, 0);
+/* ∅60.2 圓盤系統支撐架載重試驗（成大研究發展基金會，114.03.03）：[報告編號, 試體, 破壞荷重 tf]；取較小值，四柱平均 */
+const TESTS = [['SB0032', '1.5 × 1.5 m', 80.84], ['SB0033', '1.8 × 1.5 m', 84.7]], TEST_FS = 2.5, TMIN = TESTS.reduce((a, x) => x[2] < a[2] ? x : a), TCOL = Math.round(TMIN[2] * 1000 / 4 / TEST_FS), TCAP = 4 * TCOL;
 /* 內嵌標記：_{下標}、^{上標} */
 const parse = s => String(s).split(/([_^]\{[^}]*\})/).filter(Boolean).map(t => /^[_^]\{/.test(t) ? { t: t.slice(2, -1), k: t[0] } : { t, k: '' });
 function layout(g, logo, info) {
@@ -1165,7 +1167,7 @@ function compose(d, b, items, r, info) {
       ['補強後最小抗傾比（0.7D 組合）', f(Math.min(...tie.ot.map(x => x.FS))), `≥ ${f(X.FS_OT)}`, tie.okM ? 'OK' : 'NG'], ['單支壁連座最大軸力 kgf', f0(tie.worst * tie.Pa), `≤ ${f0(tie.Pa)}`, tie.okF ? 'OK' : 'NG'], ['壁連座最大垂直間距 m', f(tie.spacing), `≤ ${f(X.VMAX)}`, tie.okS ? 'OK' : 'NG']]);
     d.p(tie.ok ? `壁連座配置：${tie.zs.length} 道，${tie.long ? '長邊' : '短邊'}靠牆，每道直拉 ${2 * tie.m} 支、斜拉 ${2 * tie.m} 支，合計 ${2 * tie.qty} 支。詳見第五章。` : '依所選條件，壁連座強度或抗傾檢核仍不足。應縮小垂直間距、改用經試驗證明強度較高的連接構件，或改變支撐方式。');
   }
-  d.table([['爬梯容許承載力檢核', 3.2, 'left'], ['計算值', 2.2, 'right'], ['容許值', 2.2, 'right'], ['判定', 1, 'center']], [['總垂直載重 D + L，kgf', f0(cp.demand), `≤ ${f0(cp.cap)}`, cp.demand <= cp.cap ? 'OK' : 'NG'], ['每層活載重（D + L）kgf', f0(live), `≤ ${f0(Math.max(0, cp.spare))}`, live <= cp.spare ? 'OK' : 'NG'], [`最大應力比（${cp.worst.name}${cp.worst.dir ? '，' + cp.worst.dir : ''}）`, fk(cp.worst.ratio), '≤ 1.00', cp.worst.ratio <= 1 ? 'OK' : 'NG'], ['立柱長細比 KL / r（鋼結構規範 4.4 節）', cp.stable ? f(cp.w.lam, 1) : '不穩定', '≤ 200', cp.slim ? 'OK' : 'NG']]);
+  d.table([['爬梯容許承載力檢核', 3.2, 'left'], ['計算值', 2.2, 'right'], ['容許值', 2.2, 'right'], ['判定', 1, 'center']], [['總垂直載重 D + L，kgf', f0(cp.demand), `≤ ${f0(cp.cap)}`, cp.demand <= cp.cap ? 'OK' : 'NG'], [`總垂直載重 D + L（載重試驗值 ÷ ${f(TEST_FS, 1)}）kgf`, f0(cp.demand), `≤ ${f0(TCAP)}`, cp.demand <= TCAP ? 'OK' : 'NG'], ['每層活載重（D + L）kgf', f0(live), `≤ ${f0(Math.max(0, cp.spare))}`, live <= cp.spare ? 'OK' : 'NG'], [`最大應力比（${cp.worst.name}${cp.worst.dir ? '，' + cp.worst.dir : ''}）`, fk(cp.worst.ratio), '≤ 1.00', cp.worst.ratio <= 1 ? 'OK' : 'NG'], ['立柱長細比 KL / r（鋼結構規範 4.4 節）', cp.stable ? f(cp.w.lam, 1) : '不穩定', '≤ 200', cp.slim ? 'OK' : 'NG']]);
   d.p(cp.ok ? `爬梯承載力足夠，詳見第${tie ? '六' : '五'}章。${cp.up > 0 ? `底座須錨固，抗拔力至少 ${f0(cp.up)} kgf。` : ''}` : !cp.stable ? '模型中的構件不足以形成穩定構架，應補回橫桿、斜桿。' : !cp.slim ? '立柱長細比超過 200，應補足斜桿、橫桿或加密壁連座。' : '爬梯承載力不足，應降低活載重、加密壁連座或加強構架。');
   const mx = Math.max(...r.stab.map(x => x.V)); d.p(`水平力由${r.stab.find(x => x.V === mx).name}控制，設計水平總橫力 ${f0(mx)} kgf。風力與地震力不同時作用。`);
   d.h1('二、設計條件');
@@ -1276,7 +1278,7 @@ function compose(d, b, items, r, info) {
     d.p(`爬梯視為由四支立柱、橫桿與斜桿組成的整體構架。立柱上下連續，橫桿、斜桿兩端以鉸接計（不計插銷接頭的抗彎能力），底部為鉸支承${tie ? '，壁連座處有水平支承' : ''}。樓梯的加勁效果不計。`);
     d.h2(`${sec}.1 斷面與材料`);
     d.table([['構件', 2, 'left'], ['計算斷面 mm', 2.2, 'left'], ['材質', 1.3], ['F_{y} kgf/cm^{2}', 1.6, 'right'], ['A cm^{2}', 1.2, 'right'], ['S cm^{3}', 1.2, 'right'], ['r cm', 1, 'right']], [['主架（立柱）', POST], ['下調整座', JACK]].map(([n, c]) => [n, `∅${c.D} × ${f(c.t, 1)}t`, c.name, f0(c.Fy), f(c.A), f(c.S), f(c.r)]));
-    d.p(`材質依實固產品圖，尺寸依材料數量表；橫桿、斜桿為 ∅${BAR.D} × ${f(BAR.t, 1)}t、${BAR.name}。F_{y} 為 CNS 4435 標稱值（355、235 N/mm^{2}）。D/t = ${f(POST.D / POST.t, 1)}、${f(JACK.D / JACK.t, 1)}，均小於 90/F_{y}（F_{y} 以 tf/cm^{2} 計），屬結實斷面（表 4.5-1），F_{b} = 0.66F_{y}（式 7.4-1）。調整座為 ∅48.2 × 5.0t 牙管，圖面未標牙深，外徑扣除 4 mm 計。`, { z: 9.5 });
+    d.p(`材質與載重試驗的試體相同，尺寸依材料數量表；橫桿、斜桿為 ∅${BAR.D} × ${f(BAR.t, 1)}t、${BAR.name}。F_{y} 為 CNS 4435 標稱值（355、235 N/mm^{2}）。D/t = ${f(POST.D / POST.t, 1)}、${f(JACK.D / JACK.t, 1)}，均小於 90/F_{y}（F_{y} 以 tf/cm^{2} 計），屬結實斷面（表 4.5-1），F_{b} = 0.66F_{y}（式 7.4-1）。調整座為 ∅48.2 × 5.0t 牙管，圖面未標牙深，外徑扣除 4 mm 計。`, { z: 9.5 });
     d.h2(`${sec}.2 立柱容許壓力`);
     if (!cp.stable) d.p('目前模型的橫桿、斜桿不足，構架在側向為不穩定機構，無法承載。');
     else {
@@ -1294,7 +1296,15 @@ function compose(d, b, items, r, info) {
       d.p('各組合取長向、短向與斜向（地震力為一方向 100% 加另一方向 30%）的最不利者，風力與地震力均計正反向。彎矩為一次分析值。底座只能受壓：某一立柱底部出現上拔時，改以該底座離地的構架重新分析。容許應力不另提高。');
       const tb = (rows, cap) => d.table([['式', .8], ['載重組合', 2.1, 'left'], ['方向', .7], ['高度 m', .9, 'right'], ['N kgf', 1, 'right'], ['M kgf·m', 1.1, 'right'], ['f_{a}', .7, 'right'], ['F_{a}', .8, 'right'], ['f_{b}', .8, 'right'], ['F_{b}', .8, 'right'], ['檢核式', .9], ['應力比', .9, 'right'], ['判定', .7]], rows.map(x => [x.no, x.name, x.dir || '—', f(x.z), f0(x.N), f(x.M / 100, 1), f0(x.fa), f0(x.Fa), f0(x.fb), f0(x.Fb), x.eq, isFinite(x.ratio) ? f(x.ratio) : '挫屈', x.ratio <= 1 ? 'OK' : 'NG']), { cap, h: 14 });
       tb(wp, '立柱（各組合最不利位置，應力單位 kgf/cm^{2}，N 負值為拉力）'); tb(jk, '下調整座'); d.p(`單支調整座最大反力 ${f0(cp.base)} kgf，供基礎或地坪承載力檢核使用。${cp.lifted ? '部分組合下有底座離地，已計入上表。' : ''}`); if (cp.tens > 0) d.p(`立柱續接處（哲管與插銷）應能承受拉力 ${f0(cp.tens)} kgf，應以廠商試驗值確認。`); if (cp.up > 0) d.p(`底座上拔力 ${f0(cp.up)} kgf，構架須靠底座抗拔才能穩定：底座應錨固，下調整座與立柱間應有抗拉連接。`);
-    } }
+    }
+    d.h2(`${sec}.5 載重試驗值檢核`, 190);
+    d.p('採用財團法人成大研究發展基金會土木系工程技術暨材料實驗室的試驗報告（試驗日期 114 年 2 月 25 日，發文日期 114 年 3 月 3 日），取兩份報告中較小的破壞荷重計算。報告另附。');
+    d.table([['報告編號', 2.6, 'left'], ['試體（∅60.2 mm 圓盤系統支撐架）', 3.6, 'left'], ['框架高度 m', 1.5, 'right'], ['破壞荷重 tf', 1.6, 'right'], ['採用', 1.2]], TESTS.map(x => [`(114) 第 ${x[0]} 號`, x[1], '5.00', f(x[2]), x === TMIN ? '較小，採用' : '—']));
+    d.eq(`單柱破壞荷重 = ${f(TMIN[2])} / 4 = ${f(TMIN[2] / 4)} tf`); d.eq(`單柱容許值 = ${f(TMIN[2] / 4)} / ${f(TEST_FS, 1)} = ${f(TCOL / 1000, 3)} tf = ${f0(TCOL)} kgf（安全係數 ${f(TEST_FS, 1)} 為設計採用值）`); d.eq(`整體容許承載力 = 4 × ${f0(TCOL)} = ${f0(TCAP)} kgf`);
+    d.eq(`總垂直載重 D + L = ${f0(cp.demand)} kgf ${cp.demand <= TCAP ? '≤' : '>'} ${f0(TCAP)} kgf，${cp.demand <= TCAP ? 'OK' : 'NG'}`);
+    if (cp.stable) d.p(`本計算書 ${sec}.3 節依規範計算的整體容許承載力為 ${f0(cp.cap)} kgf，兩者取較小值 ${f0(Math.min(cp.cap, TCAP))} kgf，由${cp.cap <= TCAP ? '規範計算' : '試驗值'}控制。`);
+    d.p(`試體每節均設橫桿與斜桿，且只受垂直載重；爬梯入口未設橫桿，並須承受風力與地震力，因此試驗值不取代 ${sec}.2 至 ${sec}.4 節的檢核。${b.type.bx > 1800 ? `試體不含 ${b.type.name} 的跨距，試驗值僅供參考。` : ''}`, { z: 9.5 });
+  }
   d.h1(`${ch[1]}、整體作用力圖`, 330);
   d.draw(262, (y0, line, text) => {
     const H = 205, base = y0 + 226, sc = H / w.h, hp = z => base - z * sc, cols = [['風沿長向', wx.F, wx.he, wx.B], ['風沿短向', wy.F, wy.he, wy.B], ['地震力', e.Vd, e.he, 1.86]];
@@ -1307,7 +1317,7 @@ function compose(d, b, items, r, info) {
   });
   if (tie) d.p(`壁連座各道高度合計：Σz = ${tie.zs.length > 1 ? tie.zs.map(z => f(z)).join(' + ') + ' = ' : ''}${f(tie.sz)} m（用於本計算書 5.4 節抗傾強度）。`);
   d.h1(`${ch[2]}、使用條件`, 230);
-  ['架體未包覆防塵網、帆布或廣告布。如有包覆，風力會大幅增加，本計算書不適用。', '活載重不得超過設計值，並應標示於爬梯入口。強風時應停止使用並淨空。', `本計算書未檢核底部滑動。分析假設底座無水平位移，底座應確實固定${tie ? `，底部水平反力 ${f0(tie.base)} kgf（已乘載重係數）` : ''}。`, '承載力以產品圖的材質與材料數量表的尺寸計算，只檢核立柱與下調整座，未檢核橫桿、斜桿，也未計插銷、圓盤、鎖扣等接頭與梯段本身的強度；廠商試驗的容許值較低時，應採廠商值。', '兩側剖面須藉樓梯平台與橫桿共同受力，梯段應確實扣鎖。', '工址、地況、地盤分類及斷層距離由使用者選定，應依現場與鑽探資料確認。', '模型中已刪除的構件不計入重量、受風面積與構架分析。', '基本自然頻率、週期採規範經驗式，未作動力分析。'].forEach((t, i) => d.p(`${i + 1}. ${t}`));
+  ['架體未包覆防塵網、帆布或廣告布。如有包覆，風力會大幅增加，本計算書不適用。', '活載重不得超過設計值，並應標示於爬梯入口。強風時應停止使用並淨空。', `本計算書未檢核底部滑動。分析假設底座無水平位移，底座應確實固定${tie ? `，底部水平反力 ${f0(tie.base)} kgf（已乘載重係數）` : ''}。`, '承載力以 ' + sec + '.1 節所列材質與尺寸計算，只檢核立柱與下調整座，未檢核橫桿、斜桿，也未計插銷、圓盤、鎖扣等接頭與梯段本身的強度；廠商試驗的容許值較低時，應採廠商值。', '兩側剖面須藉樓梯平台與橫桿共同受力，梯段應確實扣鎖。', '工址、地況、地盤分類及斷層距離由使用者選定，應依現場與鑽探資料確認。', '模型中已刪除的構件不計入重量、受風面積與構架分析。', '基本自然頻率、週期採規範經驗式，未作動力分析。'].forEach((t, i) => d.p(`${i + 1}. ${t}`));
   appendix(d, b, tie, sec, terr, s);
   leaf(d, b, info, dt, tie, cp, ch[0], root.LadderQty.rows(items, s.pin));
 }
@@ -1325,10 +1335,10 @@ function leaf(d, b, info, dt, tie, cp, chap, mats) {
     d.mid(sp('重型爬梯結構計算書'), 97, 15, { b: 1 }); d.mid('目 錄', 126, 14, { b: 1 });
     [['首頁', 0], ...toc].forEach(([s, pg], i) => { const y = 183 + 28 * i; d.text(s, /^[一二三四五六七八九]、/.test(s) ? 79 : 103, y, 12.5, { b: 1 }); if (pg) { d.text('．．．．．', 500, y, 9, { a: 'right' }); d.text(String(pg), 522, y, 12.5, { a: 'right' }); } });
   }, () => {
-    d.mid('重型爬梯結構計算', 94, 16, { b: 1 }); d.at(124);
-    const h = s => { d.gap(12); d.p(s, { z: 12.5, gap: 5 }); }, p = (s, ind) => d.p(s, { z: 11, ind, gap: 2 }), fy = c => `${c.name}，F_{y} = ${f0(c.Fy)} kgf/cm^{2}，E = ${f0(E)} kgf/cm^{2}`;
+    d.mid('重型爬梯結構計算', 94, 16, { b: 1 }); d.at(114);
+    const h = s => { d.gap(9); d.p(s, { z: 12.5, gap: 3 }); }, p = (s, ind) => d.p(s, { z: 10.5, ind, gap: 2 }), fy = c => `${c.name}，F_{y} = ${f0(c.Fy)} kgf/cm^{2}，E = ${f0(E)} kgf/cm^{2}`;
     h('壹、設計參考：');
-    ['建築物耐風設計規範及解說（104 年）。', '建築物耐震設計規範及解說（113 年）。', '鋼結構容許應力設計法規範及解說。', ...(tie ? ['CNS 4750 鋼管施工架（103 年）。', '營造安全衛生設施標準（勞動部，民國 115 年 6 月 30 日修正）。'] : [])].forEach((s, i) => p(`${'一二三四五'[i]}、${s}`, 32));
+    ['建築物耐風設計規範及解說（104 年）。', '建築物耐震設計規範及解說（113 年）。', '鋼結構容許應力設計法規範及解說。', ...(tie ? ['CNS 4750 鋼管施工架（103 年）。', '營造安全衛生設施標準（勞動部，民國 115 年 6 月 30 日修正）。'] : []), `∅60.2 mm 圓盤系統支撐架試驗報告 ${TESTS.map(x => x[0]).join('、')}（成大，114 年 3 月 3 日）。`].forEach((s, i) => p(`${'一二三四五六'[i]}、${s}`, 32));
     h('貳、設計範圍：');
     p(`本計算書內容針對重型爬梯設計：${b.type.name}，${n} 層，${b.opt.collar ? '有' : '無'}標準基座，最高平台高度 ${f(b.landing / 1000)} m。`, 32);
     p(`檢核項目為抗傾穩定、${tie ? '壁連座強度及' : ''}立柱與下調整座的承載力，不含接頭、梯段、錨定、結構體與基礎。`, 32);
@@ -1337,8 +1347,10 @@ function leaf(d, b, info, dt, tie, cp, chap, mats) {
     [['主架', POST], ['橫桿', BAR], ['斜桿', BAR], ['調整座', JACK]].forEach(([s, c]) => p(`${pad(s)}：${fy(c)}`, 80));
     p('2. 規格尺寸（依材料數量表）：', 58);
     dims.forEach(([s, base, len]) => p(`${pad(s)}：${base}${len.length ? `，${len.join('、')}` : ''}`, 80));
-    p('3. 容許承載力（整座爬梯）：', 58);
-    p(cp.stable ? `依鋼結構規範計算為 ${f0(cp.cap)} kgf，詳見第${chap}章；未採用載重試驗值。` : `構件不足以形成穩定構架，無法承載，詳見第${chap}章。`, 80);
+    p('3. 破壞荷重（四柱一組）：', 58);
+    p(`採用成大載重試驗較小值 ${f(TMIN[2])} tf（報告 ${TMIN[0]}），安全係數 ${f(TEST_FS, 1)}，容許值 ${f0(TCAP)} kgf。`, 80);
+    p('4. 容許承載力（整座爬梯）：', 58);
+    p(cp.stable ? `依鋼結構規範計算為 ${f0(cp.cap)} kgf；與試驗容許值取小，採 ${f0(Math.min(cp.cap, TCAP))} kgf，詳見第${chap}章。` : `構件不足以形成穩定構架，無法承載，詳見第${chap}章。`, 80);
     if (tie) { p('二、壁連座：', 32); p(`符合 CNS 4750，單支容許拉、壓力 ${f0(tie.Pa)} kgf，詳見第五章。`, 58); }
   }]);
 }
@@ -1375,7 +1387,7 @@ function appendix(d, b, tie, sec, terr, s) {
   const has = c => all.includes(c), faces = [['1、2', `垂直長向（${b.type.bx / 1000} m）的兩個端面`], ['A、B', '垂直短向（1.5 m）的兩個側面']];
   d.table([['代碼', 2.6, 'left'], ['意義', 7.8, 'left']], [
     ...Object.keys(P).filter(c => !P[c].nocode && has(c)).map(c => [c, (r => r ? `${r[2]}，${r[3].replace(/ {2,}/g, ' × ')}${c === 'V62020' ? '（受風寬度以套管 ∅70.2mm 計）' : ''}` : `${P[c].name}，${P[c].spec}`)(root.LadderQty.rowOf(c))]),
-    ...faces.map(([c, t]) => [`剖面 ${c}`, t]), [`地況 ${s.terrain}`, terr], ['STK 500、STK 400', '鋼管材質（CNS 4435）：主架為 STK 500，橫桿、斜桿、下調整座為 STK 400'], ['∅、t（如 60.2 × 3.2t）', '鋼管外徑、壁厚，單位 mm'], ['N、tf（單位）', `牛頓、公噸力；${tie ? '5.1 節與' : ''}材料強度的 N 為牛頓，不是軸力`], ['π、max( )', '圓周率、取括號內的最大值'], ['式、表', '所引用規範的公式與表格編號'], ['OK、NG', '檢核符合、不符合'],
+    ...faces.map(([c, t]) => [`剖面 ${c}`, t]), [`地況 ${s.terrain}`, terr], ['STK 500、STK 400', '鋼管材質（CNS 4435）：主架、橫桿、斜桿為 STK 500，下調整座為 STK 400'], ['∅、t（如 60.2 × 3.2t）', '鋼管外徑、壁厚，單位 mm'], ['N、tf（單位）', `牛頓、公噸力；${tie ? '5.1 節與' : ''}材料強度的 N 為牛頓，不是軸力`], ['π、max( )', '圓周率、取括號內的最大值'], ['式、表', '所引用規範的公式與表格編號'], ['OK、NG', '檢核符合、不符合'],
   ], { h: 14, cap: '附表 ' + (SYMBOLS(tie, sec).length + 1) + '　代碼' });
 }
 async function pdf(b, r, info = {}, items = b.items) {
